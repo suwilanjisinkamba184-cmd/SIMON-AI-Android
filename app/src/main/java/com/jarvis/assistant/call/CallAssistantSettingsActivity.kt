@@ -123,7 +123,7 @@ class CallAssistantSettingsActivity : AppCompatActivity() {
             setPadding(0, dp(22), 0, dp(6))
         })
         root.addView(TextView(this).apply {
-            text = "• Auto-answer is off until you enable it.\n• SIMON does not record calls.\n• SIMON identifies itself as an AI assistant.\n• Android does not provide ordinary apps a universal cellular-call audio uplink for generated speech. Live AI conversations with callers therefore remain disabled until verified on your phone and supported by its dialer/audio implementation."
+            text = "• Automatic answering is currently disabled.\n• SIMON does not record calls.\n• When AI caller conversations are supported, SIMON will disclose that it is an AI assistant.\n• Android does not provide ordinary apps a universal cellular-call audio uplink for generated speech. Live AI conversations with callers therefore remain disabled until verified on your phone and supported by its dialer/audio implementation."
             textSize = 13f
             setTextColor(getColor(R.color.text_dim))
         })
