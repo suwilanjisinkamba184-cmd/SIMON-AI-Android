@@ -82,9 +82,9 @@ class AppFlowTest {
         }
         val openAi = settings.profiles().single()
         assertEquals("openai", openAi.providerId)
-        assertEquals(openAi.id, settings.primaryId) // the first model becomes primary
+        assertEquals(openAi.id, settings.primaryId) // the first saved provider remains primary
 
-        // Add LM Studio as a second model and make it primary.
+        // Add the local provider as the automatic fallback.
         ActivityScenario.launch(ModelEditActivity::class.java).use { scenario ->
             scenario.onActivity { a ->
                 val chips = a.findViewById<ChipGroup>(R.id.providerChips)
@@ -98,7 +98,7 @@ class AppFlowTest {
         val local = settings.profiles().first { it.providerId == "lmstudio" }
         assertEquals("https://192.168.1.50:1234/v1", local.baseUrl)
         // Provider priority is automatic; OpenAI remains first and LM Studio is the fallback.
-        assertEquals(claude.id, settings.primaryId)
+        assertEquals(openAi.id, settings.primaryId)
         assertEquals(listOf(openAi.id, local.id), settings.modelsInOrder().map { it.id })
 
         // A missing key is caught before saving.
@@ -110,9 +110,9 @@ class AppFlowTest {
         }
         assertEquals(2, settings.profiles().size)
 
-        // Deleting the primary promotes the remaining model.
+        // Removing the local profile leaves the online provider configured.
         settings.deleteProfile(local.id)
-        assertEquals(claude.id, settings.primaryId)
+        assertEquals(openAi.id, settings.primaryId)
         settings.deleteProfile(openAi.id)
         assertNull(settings.primary())
     }
