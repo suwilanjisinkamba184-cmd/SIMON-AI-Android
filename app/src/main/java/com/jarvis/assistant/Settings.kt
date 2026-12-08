@@ -27,7 +27,7 @@ val PROVIDERS = listOf(
     ProviderPreset("lmstudio", "LM Studio", ApiKind.OPENAI_COMPATIBLE, "http://192.168.1.100:1234/v1", "auto", false),
 )
 
-/** A model the user has saved. Several can exist; one is primary, the rest are fallbacks in order. */
+/** One of the two saved AI connections. SIMON routes between OpenAI and LM Studio automatically. */
 data class ModelProfile(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
