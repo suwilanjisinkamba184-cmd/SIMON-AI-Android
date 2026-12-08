@@ -2,6 +2,8 @@ package com.jarvis.assistant
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import org.json.JSONArray
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -33,6 +35,18 @@ class ModelProviderSettingsTest {
         assertEquals("replacement-key", settings.profiles().first { it.providerId == "openai" }.apiKey)
         assertEquals("auto", settings.profiles().first { it.providerId == "lmstudio" }.model)
         assertTrue(settings.fallbackEnabled)
+    }
+
+    @Test fun oldLmStudioHttpsPlaceholderMigratesToHttpAndAutoModel() {
+        val old = JSONObject()
+            .put("id", "old-local").put("name", "LM Studio").put("provider", "lmstudio")
+            .put("base", "https://192.168.1.100:1234/v1").put("key", "")
+            .put("model", "local-model")
+        context.getSharedPreferences("jarvis", Context.MODE_PRIVATE).edit()
+            .putString("profiles", JSONArray().put(old).toString()).commit()
+        val profile = Settings(context).profiles().single()
+        assertEquals("http://192.168.1.100:1234/v1", profile.baseUrl)
+        assertEquals("auto", profile.model)
     }
 
     @Test fun malformedSavedModelJsonDoesNotCrashSettings() {
