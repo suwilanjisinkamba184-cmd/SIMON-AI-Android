@@ -194,13 +194,17 @@ class CloudVoiceTest {
         settings.voiceEngine = "custom"
         settings.saveCloudVoice(CloudVoiceConfig("custom", "", "tts-1", "alloy", server.url("/v1").toString()))
         var done = false
+        val existingSystemTts = org.robolectric.shadows.ShadowTextToSpeech.getLastTextToSpeechInstance()
         val speaker = Speaker(ctx)
         speaker.speak("Hello there.") { done = true }
         waitFor { speaker.lastError != null && done }
         assertTrue(speaker.lastError!!, "HTTPS" in speaker.lastError!!)
         assertEquals(0, server.requestCount)
         assertTrue("speech callback completes even when the local model is not installed", done)
-        assertNull("Android/Google system TTS must never be started", org.robolectric.shadows.ShadowTextToSpeech.getLastTextToSpeechInstance())
+        assertTrue(
+            "Android/Google system TTS must not be started as a fallback",
+            org.robolectric.shadows.ShadowTextToSpeech.getLastTextToSpeechInstance() === existingSystemTts,
+        )
     }
 
     @Test
