@@ -91,8 +91,11 @@ class Speaker(context: Context, private val offlineOnly: Boolean = false) {
     }
 
     /** Prepare the next local sentence while the current sentence is being played. */
-    private fun shouldPrepareLocally(): Boolean =
-        offlineOnly || settings.aiMode == AiMode.OFFLINE || cloudConfig() == null
+    private fun shouldPrepareLocally(): Boolean {
+        if (offlineOnly || settings.aiMode == AiMode.OFFLINE) return true
+        val config = cloudConfig() ?: return true
+        return !Endpoints.secure(config.baseUrl)
+    }
 
     fun prepare(text: String) {
         if (kokoroReady && shouldPrepareLocally()) {
