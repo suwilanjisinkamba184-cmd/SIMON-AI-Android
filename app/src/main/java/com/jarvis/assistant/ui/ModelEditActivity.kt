@@ -3,9 +3,7 @@ package com.jarvis.assistant.ui
 import android.os.Bundle
 import android.view.View
 import androidx.core.widget.doAfterTextChanged
-import com.jarvis.assistant.ai.AiMode
 import com.jarvis.assistant.ai.Endpoints
-import com.jarvis.assistant.ai.GeminiModels
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.jarvis.assistant.ApiKind
@@ -101,7 +99,7 @@ class ModelEditActivity : AppCompatActivity() {
         ui.name.error = null
         val url = if (preset.needsKey) preset.defaultBaseUrl else ui.baseUrl.text.toString().trim().ifBlank { preset.defaultBaseUrl }
         if (!Endpoints.secure(url)) {
-            ui.baseUrlLayout.error = "Use an HTTPS address with a trusted certificate."
+            ui.baseUrlLayout.error = "Use HTTPS for cloud services or a private LAN address for LM Studio."
             return null
         }
         ui.baseUrlLayout.error = null
@@ -122,12 +120,6 @@ class ModelEditActivity : AppCompatActivity() {
     }
 
     private fun test() {
-        if (settings.aiMode == AiMode.OFFLINE) {
-            ui.testResult.visibility = View.VISIBLE
-            ui.testResult.setTextColor(color(R.color.danger))
-            ui.testResult.setText(R.string.mode_offline_hint)
-            return
-        }
         val profile = current() ?: return
         ui.testButton.isEnabled = false
         ui.testButton.setText(R.string.testing)
@@ -135,6 +127,7 @@ class ModelEditActivity : AppCompatActivity() {
         Thread {
             val result = runCatching { Llm.test(profile.toConfig()) }
             runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
                 ui.testButton.isEnabled = true
                 ui.testButton.setText(R.string.test_connection)
                 ui.testResult.visibility = View.VISIBLE
