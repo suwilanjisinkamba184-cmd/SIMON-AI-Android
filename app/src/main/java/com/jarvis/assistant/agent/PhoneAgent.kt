@@ -177,7 +177,7 @@ class PhoneAgent(
         for (step in 1..settings.maxSteps) {
             if (host.isCancelled) return Outcome.Done(AgentResult(false, "Okay, I stopped."))
             host.status("Thinking with $name (step $step)…")
-            if (settings.aiMode == com.jarvis.assistant.ai.AiMode.OFFLINE && profile.runtimeClient == null) return Outcome.Done(AgentResult(false, "Offline mode is active."))
+            if (settings.aiMode == com.jarvis.assistant.ai.AiMode.OFFLINE && !Endpoints.isLocal(config.baseUrl)) return Outcome.Done(AgentResult(false, "Offline mode is active; this provider requires the internet."))
             val modelStartedAt = android.os.SystemClock.elapsedRealtime()
             val turn = try {
                 session.send(userText, outputs)
