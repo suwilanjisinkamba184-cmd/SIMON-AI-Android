@@ -67,9 +67,10 @@ class CallAssistantSettingsActivity : AppCompatActivity() {
         }, match())
 
         autoAnswer = MaterialSwitch(this).apply {
-            text = "Automatically answer incoming calls"
+            text = "Auto-answer (not available yet)"
             setTextColor(getColor(R.color.text))
-            isChecked = policy.autoAnswerEnabled
+            isChecked = false
+            isEnabled = false
             setOnCheckedChangeListener { _, checked -> policy.autoAnswerEnabled = checked }
         }
         root.addView(autoAnswer, match())
@@ -86,6 +87,7 @@ class CallAssistantSettingsActivity : AppCompatActivity() {
         }
         root.addView(delayLabel)
         delay = Slider(this).apply {
+            isEnabled = false
             valueFrom = 3f
             valueTo = 30f
             stepSize = 1f
@@ -101,12 +103,19 @@ class CallAssistantSettingsActivity : AppCompatActivity() {
         updateDelayLabel()
 
         root.addView(MaterialSwitch(this).apply {
+            isEnabled = false
             text = "Only auto-answer while the screen is locked"
             setTextColor(getColor(R.color.text))
             isChecked = policy.answerOnlyWhenScreenLocked
             setOnCheckedChangeListener { _, checked -> policy.answerOnlyWhenScreenLocked = checked }
         }, match())
 
+        root.addView(TextView(this).apply {
+            text = "Automatic answering stays disabled until SIMON can reliably disclose that it is an AI assistant to the caller. The current Android call foundation cannot yet conduct that conversation."
+            textSize = 13f
+            setTextColor(getColor(R.color.warn))
+            setPadding(0, dp(14), 0, 0)
+        })
         root.addView(TextView(this).apply {
             text = "Safety and platform limits"
             textSize = 18f
