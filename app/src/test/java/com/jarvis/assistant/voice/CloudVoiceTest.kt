@@ -188,7 +188,7 @@ class CloudVoiceTest {
     }
 
     @Test
-    fun speakerUsesLocalVoiceForLegacyCleartextProfile() {
+    fun speakerUsesKokoroForLegacyCleartextProfileWithoutSystemTts() {
         server.enqueue(MockResponse().setResponseCode(500))
         val settings = Settings(ctx)
         settings.voiceEngine = "custom"
@@ -196,17 +196,11 @@ class CloudVoiceTest {
         var done = false
         val speaker = Speaker(ctx)
         speaker.speak("Hello there.") { done = true }
-        waitFor { speaker.lastError != null }
+        waitFor { speaker.lastError != null && done }
         assertTrue(speaker.lastError!!, "HTTPS" in speaker.lastError!!)
         assertEquals(0, server.requestCount)
-        // Android's voice takes over and says the same sentence.
-        waitFor { org.robolectric.shadows.ShadowTextToSpeech.getLastTextToSpeechInstance() != null }
-        val tts = org.robolectric.shadows.ShadowTextToSpeech.getLastTextToSpeechInstance()!!
-        shadowOf(tts).onInitListener.onInit(android.speech.tts.TextToSpeech.SUCCESS)
-        waitFor { shadowOf(tts).lastSpokenText != null }
-        assertEquals("Hello there.", shadowOf(tts).lastSpokenText)
-        waitFor { done }
-        assertTrue("finishes once the backup voice is done", done)
+        assertTrue("speech callback completes even when the local model is not installed", done)
+        assertNull("Android/Google system TTS must never be started", org.robolectric.shadows.ShadowTextToSpeech.getLastTextToSpeechInstance())
     }
 
     @Test
