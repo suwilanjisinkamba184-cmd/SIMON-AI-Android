@@ -57,8 +57,8 @@ interface ChatSession {
 object Llm {
     /** Sends a tiny request to check the address, key and model. Returns the reply text; throws on failure. */
     fun test(config: ProviderConfig): String {
-        val ping = ToolSpec("ping", "Reply received.", obj("ok" to bool("Always true."), required = listOf("ok")))
-        val turn = newSession(config, "You are being tested. Reply with the single word OK.", listOf(ping)).send("Say OK.", emptyList())
+        // A connection test must not require function-calling support; some valid local chat models do not expose tools.
+        val turn = newSession(config, "You are being tested. Reply with the single word OK.", emptyList()).send("Say OK.", emptyList())
         return turn.text.ifBlank { if (turn.toolCalls.isNotEmpty()) "OK (tool call)" else turn.stopNote ?: "OK" }
     }
 
