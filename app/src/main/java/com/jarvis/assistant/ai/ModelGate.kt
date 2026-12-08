@@ -30,5 +30,5 @@ class SettingsModelGate(private val settings: Settings) : ModelGate {
             Endpoints.secure(it.toConfig().baseUrl) &&
                 (settings.aiMode != AiMode.OFFLINE || Endpoints.isLocal(it.baseUrl))
         }.sortedBy { if (it.providerId == "openai") 0 else 1 }
-            .let { if (settings.fallbackEnabled) it else it.take(1) }
+            .let { if (settings.fallbackEnabled || settings.aiMode == AiMode.OFFLINE) it else it.take(1) }
 }
