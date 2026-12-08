@@ -87,10 +87,10 @@ class ModelEditActivity : AppCompatActivity() {
     }
 
     private fun showFieldsFor(p: ProviderPreset) {
-        val local = p.id in setOf("lmstudio", "ollama", "custom")
+        val local = p.id == "lmstudio"
         // Cloud providers have a fixed address, so only local/custom servers show it.
         ui.baseUrlLayout.visibility = if (local) View.VISIBLE else View.GONE
-        ui.apiKeyLayout.visibility = if (p.needsKey || p.id == "custom") View.VISIBLE else View.GONE
+        ui.apiKeyLayout.visibility = if (p.needsKey || p.id == "lmstudio") View.VISIBLE else View.GONE
         ui.apiKeyLayout.hint = getString(if (p.needsKey) R.string.api_key else R.string.api_key_optional)
         ui.effortSection.visibility = if (p.kind == ApiKind.ANTHROPIC) View.VISIBLE else View.GONE
         ui.providerHint.text = HINTS[p.id]?.let(::getString).orEmpty()
@@ -105,9 +105,9 @@ class ModelEditActivity : AppCompatActivity() {
             return null
         }
         ui.baseUrlLayout.error = null
-        val key = if (preset.needsKey || preset.id == "custom") ui.apiKey.text.toString().trim() else ""
-        // Gemini picks its own model when the field is left empty or says "auto".
-        val model = ui.model.text.toString().trim().ifBlank { if (preset.id == "gemini") GeminiModels.AUTO else "" }
+        val key = if (preset.needsKey || preset.id == "lmstudio") ui.apiKey.text.toString().trim() else ""
+        // LM Studio resolves "auto" to the model currently exposed by its /v1/models endpoint.
+        val model = ui.model.text.toString().trim().ifBlank { if (preset.id == "lmstudio") "auto" else "" }
         if (preset.needsKey && key.isBlank()) { ui.apiKeyLayout.error = getString(R.string.paste_api_key); return null }
         if (model.isBlank()) { ui.model.error = getString(R.string.enter_model_id); return null }
         return ModelProfile(
@@ -176,14 +176,9 @@ class ModelEditActivity : AppCompatActivity() {
             "xhigh" to R.string.effort_xhigh, "max" to R.string.effort_max,
         )
         private val HINTS = mapOf(
-            "anthropic" to R.string.help_anthropic,
+            "openai" to R.string.help_openai,
             "openai" to R.string.help_openai,
             "lmstudio" to R.string.help_lmstudio,
-            "ollama" to R.string.help_ollama,
-            "openrouter" to R.string.help_openrouter,
-            "gemini" to R.string.help_gemini,
-            "groq" to R.string.help_groq,
-            "custom" to R.string.help_custom,
         )
     }
 }
