@@ -47,6 +47,7 @@ class ModelProviderSettingsTest {
         settings.saveProfile(ModelProfile(name = "LM Studio", providerId = "lmstudio",
             baseUrl = "http://192.168.1.100:1234/v1", apiKey = "", model = "auto"))
         settings.aiMode = AiMode.OFFLINE
+        settings.fallbackEnabled = false
         val available = SettingsModelGate(settings).plan("hello", TaskKind.CHAT)
         assertEquals(listOf("lmstudio"), available.map { it.providerId })
     }
