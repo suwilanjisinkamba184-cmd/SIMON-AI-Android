@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false" />
+    <!-- HTTP is needed for user-configured LAN inference servers such as LM Studio. App endpoint validation
+         restricts this to loopback/private-network hosts; all cloud providers still require HTTPS. -->
+    <base-config cleartextTrafficPermitted="true" />
     <!-- HTTP framing over the embedded runtime's app-private Unix socket. -->
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="false">localhost</domain>
