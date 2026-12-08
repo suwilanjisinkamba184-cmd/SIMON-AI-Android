@@ -24,7 +24,7 @@ class InCallActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(24), dp(24), dp(24), dp(24))
-            setBackgroundColor(getColor(R.color.background))
+            setBackgroundColor(getColor(R.color.bg))
         }
         callerText = TextView(this).apply {
             textSize = 24f
