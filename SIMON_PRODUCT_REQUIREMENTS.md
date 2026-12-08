@@ -10,9 +10,9 @@
 ## Voice and speech
 - Wake phrase: "Wake up Simon".
 - Local speech recognition and wake-word detection should work offline where supported.
-- Local speech output: Kokoro via sherpa-onnx. Do not use Android/Google system TextToSpeech as a primary engine or fallback.
-- George and Lewis are the initial British male Kokoro voices to audition before choosing a default.
-- Optional non-Google cloud speech providers may be selected explicitly. When cloud speech fails, fall back to local Kokoro.
+- Selected voice: Kokoro Lewis, a British male voice, is the approved primary SIMON voice. Keep this voice profile available in both online and offline operation. Prefer local Kokoro synthesis even when online services are used for reasoning or network tasks, so connectivity does not silently change the spoken identity.
+- Kokoro via sherpa-onnx is the primary local speech engine. Do not use Android/Google system TextToSpeech as a primary engine or fallback.
+- Optional non-Google cloud speech may be used only when explicitly configured and only when a compatible voice profile preserves the selected identity; never switch voices silently. If a matching cloud voice is unavailable, continue using local Kokoro.
 - If Kokoro is unavailable or fails, surface a clear error; do not silently switch to system TTS.
 - Support barge-in/interruption and short follow-up conversations.
 - Voice recognition should use available echo cancellation, noise suppression and microphone gain controls where supported by the device. Measure performance in real environments; do not promise perfect recognition in all noise.
@@ -38,14 +38,16 @@
 - Accessibility automation must be transparent, permission-gated and limited to user-authorised actions.
 - Do not promise unrestricted access to every app or bypass app security, device lock or platform policy.
 
-## Call Assistant (planned; not yet implemented)
-- User may enable automatic answering under explicit rules, such as sleep schedule, busy schedule, selected contacts or manual activation.
-- SIMON must identify itself as an AI assistant and must never pretend to be the user.
-- It may greet callers, ask their reason for calling, capture a message, notify the user and offer a callback.
-- Live handover to the user is supported only where the handset and carrier permit it.
+## Call Assistant (foundation present; full AI conversation not yet implemented)
+- Ask the owner whether SIMON should answer each incoming call whenever the owner is available to respond.
+- If the owner has explicitly enabled unattended answering, SIMON may answer after a configurable no-response timeout when the owner is asleep, busy or unavailable, subject to the owner's configured schedule/contact rules.
+- SIMON must disclose that it is an AI assistant and must never impersonate the owner.
+- It should speak on the owner's behalf within approved boundaries: greet the caller, explain the owner is unavailable, ask the caller's name and reason, take a message, offer a callback and notify the owner.
+- Never invent the owner's consent, commitments, location or availability. Do not negotiate, disclose private information or make promises outside configured permissions.
+- Provide a reliable way to return to an ongoing call and handle waiting/multiple calls.
 - No call recording by default. Any later recording feature requires explicit consent and applicable legal review.
-- Investigate Android Telecom APIs, RoleManager ROLE_DIALER and InCallService. A proper dialer role and physical-device/carrier testing may be required for answering and two-way call audio.
-- Do not represent this feature as complete until incoming/outgoing call tests pass on supported devices.
+- Android Telecom, RoleManager ROLE_DIALER, InCallService, audio routing, ringtone handling and OEM/carrier constraints require implementation and physical-device testing. Public Android APIs do not guarantee generated speech can be injected into every cellular-call uplink.
+- Current PR contains a call-management foundation and configurable auto-answer controls; it is not yet a verified full conversational AI call assistant.
 
 ## UI/UX direction
 - Premium dark visual identity: near-black surfaces, metallic gold #C5A45A, silver #BFC3C7, white and restrained grey.
@@ -61,3 +63,7 @@
 - Run unit tests, lint, debug builds and release builds where signing configuration is available.
 - Add static analysis, dependency/security scanning, secret detection and coverage reporting.
 - Never commit API keys, signing keys or private call data.
+
+
+## Expanded assistant roadmap
+The combined owner requirements and recommended capabilities are maintained in `SIMON_COMPLETE_PRODUCT_ROADMAP.md`. This includes emergency contacts and escalation, online/offline location, camera-based accessibility, personal memory, secretary functions, device controls, offline documents, African language support, productivity tools, low-memory operation and diagnostics. These are roadmap commitments, not claims that the current build already implements them.
