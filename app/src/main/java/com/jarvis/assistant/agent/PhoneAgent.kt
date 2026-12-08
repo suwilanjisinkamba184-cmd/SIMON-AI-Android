@@ -71,7 +71,7 @@ class PhoneAgent(
                 "continues the earlier one (for example \"search for X\" or \"open the first video\" after an app was opened), " +
                 "carry on from the current screen in that app instead of starting over.\n\n"
         val a11y = JarvisAccessibilityService.instance
-            ?: return AgentResult(false, "I can't control the phone yet. Please turn on phone control in the Jarvis app.")
+            ?: return AgentResult(false, "I can't control the phone yet. Please turn on phone control in SIMON's settings.")
         userConfirmed = false
         val models = try {
             gate.plan(task, TaskKind.AGENT)
@@ -82,7 +82,7 @@ class PhoneAgent(
         if (models.isEmpty()) {
             return AgentResult(
                 false,
-                if (settings.modelsInOrder().isEmpty()) "No AI model is set up yet. Add one on the Models page in the Jarvis app."
+                if (settings.modelsInOrder().isEmpty()) "No AI connection is set up yet. Add OpenAI or LM Studio on the SIMON Brain page."
                 else "None of your models can be used in ${settings.aiMode.name.lowercase()} mode.",
             )
         }
