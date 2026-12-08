@@ -28,16 +28,10 @@ object AssistantSection {
 
         val modeChips = view.findViewById<ChipGroup>(R.id.aiModeChips)
         val modeHint = view.findViewById<TextView>(R.id.aiModeHint)
-        modeChips.addChoice(context.getString(R.string.mode_auto), AiMode.AUTO.name)
-        modeChips.addChoice(context.getString(R.string.mode_online), AiMode.ONLINE.name)
-        modeChips.addChoice(context.getString(R.string.mode_offline), AiMode.OFFLINE.name)
-        modeChips.select(settings.aiMode.name)
-        modeHint.setText(modeText(settings.aiMode))
-        modeChips.setOnCheckedStateChangeListener { _, _ ->
-            val mode = AiMode.parse(modeChips.selectedTag)
-            settings.aiMode = mode
-            modeHint.setText(modeText(mode))
-        }
+        // SIMON owns provider selection. Keep one automatic route instead of asking the owner to switch modes.
+        settings.aiMode = AiMode.AUTO
+        modeChips.visibility = View.GONE
+        modeHint.setText(R.string.mode_auto_hint)
 
         val langChips = view.findViewById<ChipGroup>(R.id.speechLangChips)
         val langHint = view.findViewById<TextView>(R.id.speechLangHint)
@@ -59,10 +53,8 @@ object AssistantSection {
             isChecked = settings.shareMemoryWithCloud
             setOnCheckedChangeListener { _, checked -> settings.shareMemoryWithCloud = checked }
         }
-        view.findViewById<MaterialSwitch>(R.id.autoStartSwitch).apply {
-            isChecked = settings.localServerAutoStart
-            setOnCheckedChangeListener { _, checked -> settings.localServerAutoStart = checked }
-        }
+        // The old Termux server control is not part of the two-connection OpenAI/LM Studio setup.
+        view.findViewById<MaterialSwitch>(R.id.autoStartSwitch).visibility = View.GONE
         view.findViewById<MaterialButton>(R.id.permissionsButton).setOnClickListener {
             context.startActivity(PermissionActivity.intent(context))
         }
@@ -74,16 +66,13 @@ object AssistantSection {
             isChecked = settings.rememberTasks
             setOnCheckedChangeListener { _, checked -> settings.rememberTasks = checked }
         }
-        view.findViewById<MaterialSwitch>(R.id.embeddedSwitch).apply {
-            isChecked = settings.embeddedRuntimeEnabled
-            setOnCheckedChangeListener { _, checked -> settings.embeddedRuntimeEnabled = checked }
-        }
-        view.findViewById<MaterialSwitch>(R.id.mobileDownloadSwitch).apply {
-            isChecked = settings.downloadModelOnMobile
-            setOnCheckedChangeListener { _, checked -> settings.downloadModelOnMobile = checked }
-        }
+        // Do not preload or download a third, phone-resident LLM on 2–4 GB devices.
+        view.findViewById<MaterialSwitch>(R.id.embeddedSwitch).visibility = View.GONE
+        view.findViewById<MaterialSwitch>(R.id.mobileDownloadSwitch).visibility = View.GONE
         val runtimeStatus = view.findViewById<TextView>(R.id.runtimeStatus)
         val runtimeButton = view.findViewById<MaterialButton>(R.id.runtimeButton)
+        runtimeStatus.visibility = View.GONE
+        runtimeButton.visibility = View.GONE
         val runtime = EmbeddedRuntime.get(context)
         runtimeButton.setOnClickListener {
             if (runtime.status.phase == EmbeddedRuntime.Phase.DOWNLOADING) runtime.cancelDownload()
