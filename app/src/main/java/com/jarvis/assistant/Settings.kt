@@ -215,13 +215,13 @@ class Settings(context: Context) {
     // ---- Voice ----
 
     /**
-     * "kokoro" (natural on-device neural voice), "system" (Android text-to-speech), or the id of a
-     * cloud voice in [CLOUD_VOICES] ("openai", "gemini", "elevenlabs", "fish", "custom").
+     * "kokoro" (natural on-device neural voice), or the id of an explicitly selected non-Google
+     * cloud voice ("openai", "elevenlabs", "fish", "custom").
      */
     var voiceEngine: String
         // Migrate legacy "system" selections to Kokoro; SIMON never uses Android/Google system TTS.
-        get() = prefs.getString("voice_engine", "kokoro")!!.let { if (it == "system") "kokoro" else it }
-        set(v) = prefs.edit().putString("voice_engine", if (v == "system") "kokoro" else v).apply()
+        get() = prefs.getString("voice_engine", "kokoro")!!.let { if (it == "system" || it == "gemini") "kokoro" else it }
+        set(v) = prefs.edit().putString("voice_engine", if (v == "system" || v == "gemini") "kokoro" else v).apply()
 
     var kokoroSpeaker: Int
         get() = prefs.getInt("kokoro_sid", KOKORO_VOICES.first().sid)
