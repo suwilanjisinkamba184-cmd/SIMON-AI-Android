@@ -26,13 +26,14 @@ class Speaker(context: Context, private val offlineOnly: Boolean = false) {
     private val cloud by lazy { CloudVoice() }
     private var usedCloud = false
     private var speakingWithKokoro = false
+    @Volatile private var playbackFailedState = false
     private var configurationError: String? = null
     @Volatile private var measurable = false
 
     private val kokoroReady get() = Kokoro.isInstalled(app) && !Kokoro.failed
     val usingKokoro get() = kokoroReady && settings.voiceEngine == "kokoro"
     val canSpeakOffline get() = kokoroReady
-    val playbackFailed get() = speakingWithKokoro && Kokoro.lastError != null
+    val playbackFailed get() = playbackFailedState
 
     private fun cloudConfig() = CLOUD_VOICES
         .firstOrNull { it.id == settings.voiceEngine && it.id != "gemini" }
@@ -49,6 +50,7 @@ class Speaker(context: Context, private val offlineOnly: Boolean = false) {
     fun speak(text: String, onDone: () -> Unit = {}) {
         configurationError = null
         speakingWithKokoro = false
+        playbackFailedState = false
         val config = if (offlineOnly || settings.aiMode == AiMode.OFFLINE) null else cloudConfig()
         if (config != null && Endpoints.secure(config.baseUrl)) {
             usedCloud = true
@@ -62,8 +64,10 @@ class Speaker(context: Context, private val offlineOnly: Boolean = false) {
 
     private fun speakLocally(text: String, onDone: () -> Unit) {
         if (!kokoroReady) {
-            configurationError = Kokoro.lastError
+            val localError = Kokoro.lastError
                 ?: "Kokoro voice is not ready. Download or repair the local voice model in Settings."
+            configurationError = listOfNotNull(configurationError, localError).distinct().joinToString("\n")
+            playbackFailedState = true
             speakingWithKokoro = false
             Handler(Looper.getMainLooper()).post(onDone)
             return
@@ -77,20 +81,27 @@ class Speaker(context: Context, private val offlineOnly: Boolean = false) {
             settings.voiceSpeed,
             onDone,
         ) {
-            configurationError = Kokoro.lastError
+            val localError = Kokoro.lastError
                 ?: "Kokoro could not generate speech. No Android system TTS fallback is configured."
+            configurationError = listOfNotNull(configurationError, localError).distinct().joinToString("\n")
+            playbackFailedState = true
             speakingWithKokoro = false
             Handler(Looper.getMainLooper()).post(onDone)
         }
     }
 
     /** Prepare the next local sentence while the current sentence is being played. */
+    private fun shouldPrepareLocally(): Boolean =
+        offlineOnly || settings.aiMode == AiMode.OFFLINE || cloudConfig() == null
+
     fun prepare(text: String) {
-        if (kokoroReady) Kokoro.prepare(app, text, settings.kokoroSpeaker, settings.voiceSpeed)
+        if (kokoroReady && shouldPrepareLocally()) {
+            Kokoro.prepare(app, text, settings.kokoroSpeaker, settings.voiceSpeed)
+        }
     }
 
     fun warmUp() {
-        if (kokoroReady) Kokoro.warmUp(app)
+        if (kokoroReady && shouldPrepareLocally()) Kokoro.warmUp(app)
     }
 
     fun stop() {
