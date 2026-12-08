@@ -49,8 +49,9 @@ class AiRouter(
 
     override fun ready(profile: ModelProfile, hasAlternative: Boolean, status: (String) -> Unit): Boolean {
         if (profile.runtimeClient != null) return builtinReady(hasAlternative, status)
-        if (settings.aiMode == AiMode.OFFLINE || !Endpoints.secure(profile.toConfig().baseUrl)) {
-            status("This model needs a trusted HTTPS address and an online mode.")
+        val localEndpoint = Endpoints.isLocal(profile.baseUrl)
+        if ((!localEndpoint && settings.aiMode == AiMode.OFFLINE) || !Endpoints.secure(profile.toConfig().baseUrl)) {
+            status("Cloud models need HTTPS and an online connection. Local servers must use a private LAN or loopback address.")
             return false
         }
         if (!Endpoints.isLoopback(profile.baseUrl)) return true
