@@ -269,10 +269,17 @@ class OpenAiCompatibleSession(
                     continue
                 }
                 response.close()
-                throw RateLimited(
-                    if (gemini) GeminiModels.limitMessage(limit)
-                    else "${config.preset.label} is getting too many requests from your key right now. Give it a minute and try again.",
-                )
+                val quotaCode = runCatching {
+                    val root = JSONObject(body)
+                    val error = root.optJSONObject("error")
+                    error?.optString("code").orEmpty() + " " + error?.optString("type").orEmpty()
+                }.getOrDefault("").lowercase()
+                val quotaMessage = if (!gemini && (quotaCode.contains("insufficient_quota") ||
+                    quotaCode.contains("credit_balance_exhausted") || quotaCode.contains("spend_limit") ||
+                    quotaCode.contains("usage_limit"))) {
+                    "OpenAI API access is blocked by an exhausted credit balance or spending limit. Check API billing and project limits; retrying will not restore quota."
+                } else "${config.preset.label} is getting too many requests from your key right now. Give it a minute and try again."
+                throw RateLimited(if (gemini) GeminiModels.limitMessage(limit) else quotaMessage)
             }
             return response
         }
