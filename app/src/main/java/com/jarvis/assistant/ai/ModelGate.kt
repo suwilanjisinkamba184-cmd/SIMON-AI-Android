@@ -26,5 +26,9 @@ interface ModelGate {
 
 class SettingsModelGate(private val settings: Settings) : ModelGate {
     override fun plan(task: String, kind: TaskKind): List<ModelProfile> =
-        settings.modelsInOrder().filter { settings.aiMode != AiMode.OFFLINE && Endpoints.secure(it.toConfig().baseUrl) }.let { if (settings.fallbackEnabled) it else it.take(1) }
+        settings.profiles().filter {
+            Endpoints.secure(it.toConfig().baseUrl) &&
+                (settings.aiMode != AiMode.OFFLINE || Endpoints.isLocal(it.baseUrl))
+        }.sortedBy { if (it.providerId == "openai") 0 else 1 }
+            .let { if (settings.fallbackEnabled) it else it.take(1) }
 }
