@@ -53,7 +53,6 @@ class ModelEditActivity : AppCompatActivity() {
         } else {
             applyPresetDefaults(preset, previous = null)
             ui.effortChips.select("medium")
-            ui.primarySwitch.isChecked = false
         }
         ui.providerChips.select(preset.id)
         showFieldsFor(preset)
@@ -167,7 +166,6 @@ class ModelEditActivity : AppCompatActivity() {
             "xhigh" to R.string.effort_xhigh, "max" to R.string.effort_max,
         )
         private val HINTS = mapOf(
-            "openai" to R.string.help_openai,
             "openai" to R.string.help_openai,
             "lmstudio" to R.string.help_lmstudio,
         )
