@@ -120,7 +120,7 @@ class HomeFragment : Fragment() {
         }
 
         val missing = Setup.remaining(ctx).filter { it.required }.map { getString(it.title).lowercase() } +
-            (if (primary == null) listOf(getString(R.string.setup_needs_model)) else emptyList())
+            (if (configuredProviders.isEmpty()) listOf(getString(R.string.setup_needs_model)) else emptyList())
         ui.setupBanner.visibility = if (missing.isEmpty()) View.GONE else View.VISIBLE
         ui.setupBannerText.text = getString(R.string.setup_banner, missing.joinToString(", "))
     }
