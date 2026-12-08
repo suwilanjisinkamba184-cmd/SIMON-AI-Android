@@ -17,9 +17,14 @@ class InCallActivity : AppCompatActivity() {
     private lateinit var answerButton: MaterialButton
     private lateinit var rejectButton: MaterialButton
     private lateinit var endButton: MaterialButton
+    private lateinit var speakerButton: MaterialButton
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(true)
+            setTurnScreenOn(true)
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -50,12 +55,8 @@ class InCallActivity : AppCompatActivity() {
             text = "End call"
             setOnClickListener { SimonInCallService.end(); finish() }
         }
-        val speakerButton = MaterialButton(this).apply {
-            text = "Use speaker"
-            setOnClickListener {
-                SimonInCallService.setSpeaker(true)
-                text = "Speaker enabled"
-            }
+        speakerButton = MaterialButton(this).apply {
+            setOnClickListener { SimonInCallService.setSpeaker(!SimonInCallService.isSpeakerOn) }
         }
         root.addView(answerButton, match())
         root.addView(rejectButton, match())
@@ -77,10 +78,14 @@ class InCallActivity : AppCompatActivity() {
     }
 
     private fun refresh() {
-        val call = SimonInCallService.activeCall
         if (!::stateText.isInitialized) return
-        callerText.text = call?.details?.handle?.schemeSpecificPart ?: "Unknown caller"
-        stateText.text = when (call?.state) {
+        val call = SimonInCallService.activeCall
+        if (call == null) {
+            finish()
+            return
+        }
+        callerText.text = call.details?.handle?.schemeSpecificPart ?: "Unknown caller"
+        stateText.text = when (call.state) {
             Call.STATE_RINGING -> "Incoming call"
             Call.STATE_DIALING -> "Calling…"
             Call.STATE_ACTIVE -> "Call connected"
@@ -88,10 +93,11 @@ class InCallActivity : AppCompatActivity() {
             Call.STATE_DISCONNECTED -> "Call ended"
             else -> "Call status unavailable"
         }
-        val ringing = call?.state == Call.STATE_RINGING
+        val ringing = call.state == Call.STATE_RINGING
         answerButton.visibility = if (ringing) android.view.View.VISIBLE else android.view.View.GONE
         rejectButton.visibility = if (ringing) android.view.View.VISIBLE else android.view.View.GONE
-        endButton.visibility = if (call != null && !ringing && call.state != Call.STATE_DISCONNECTED) android.view.View.VISIBLE else android.view.View.GONE
+        endButton.visibility = if (!ringing && call.state != Call.STATE_DISCONNECTED) android.view.View.VISIBLE else android.view.View.GONE
+        speakerButton.text = if (SimonInCallService.isSpeakerOn) "Use earpiece" else "Use speaker"
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
