@@ -73,16 +73,16 @@ class AppFlowTest {
 
     @Test
     fun addEditPrimaryAndDeleteModels() {
-        // Add a Claude model.
+        // Add an OpenAI model.
         ActivityScenario.launch(ModelEditActivity::class.java).use { scenario ->
             scenario.onActivity { a ->
                 a.findViewById<android.widget.EditText>(R.id.apiKey).setText("sk-test")
                 a.findViewById<android.view.View>(R.id.saveButton).performClick()
             }
         }
-        val claude = settings.profiles().single()
-        assertEquals("anthropic", claude.providerId)
-        assertEquals(claude.id, settings.primaryId) // the first model becomes primary
+        val openAi = settings.profiles().single()
+        assertEquals("openai", openAi.providerId)
+        assertEquals(openAi.id, settings.primaryId) // the first model becomes primary
 
         // Add LM Studio as a second model and make it primary.
         ActivityScenario.launch(ModelEditActivity::class.java).use { scenario ->
@@ -99,7 +99,7 @@ class AppFlowTest {
         assertEquals("https://192.168.1.50:1234/v1", local.baseUrl)
         // Provider priority is automatic; OpenAI remains first and LM Studio is the fallback.
         assertEquals(claude.id, settings.primaryId)
-        assertEquals(listOf(claude.id, local.id), settings.modelsInOrder().map { it.id })
+        assertEquals(listOf(openAi.id, local.id), settings.modelsInOrder().map { it.id })
 
         // A missing key is caught before saving.
         ActivityScenario.launch(ModelEditActivity::class.java).use { scenario ->
@@ -113,7 +113,7 @@ class AppFlowTest {
         // Deleting the primary promotes the remaining model.
         settings.deleteProfile(local.id)
         assertEquals(claude.id, settings.primaryId)
-        settings.deleteProfile(claude.id)
+        settings.deleteProfile(openAi.id)
         assertNull(settings.primary())
     }
 
