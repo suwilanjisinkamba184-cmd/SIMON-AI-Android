@@ -40,23 +40,18 @@ class ModelsFragment : Fragment() {
     private fun render() {
         val ctx = requireContext()
         val models = settings.modelsInOrder()
-        val primaryId = settings.primaryId
         ui.list.removeAllViews()
         ui.empty.visibility = if (models.isEmpty()) View.VISIBLE else View.GONE
         for (profile in models) {
             val row = ItemModelBinding.inflate(layoutInflater, ui.list, true)
-            val isPrimary = profile.id == primaryId
+            val isOpenAi = profile.providerId == "openai"
             row.name.text = profile.name
             row.badge.text = profile.name.firstOrNull()?.uppercase() ?: "?"
             row.detail.text = "${profile.preset.label} · ${profile.model}"
-            row.primaryTag.visibility = if (isPrimary) View.VISIBLE else View.GONE
-            row.star.setIconResource(if (isPrimary) R.drawable.ic_star else R.drawable.ic_star_outline)
-            row.star.contentDescription = getString(if (isPrimary) R.string.primary_model else R.string.make_primary)
-            row.card.strokeColor = ctx.color(if (isPrimary) R.color.accent else R.color.stroke)
-            row.star.setOnClickListener {
-                settings.primaryId = profile.id
-                render()
-            }
+            row.primaryTag.visibility = View.VISIBLE
+            row.primaryTag.setText(if (isOpenAi) R.string.model_role_online else R.string.model_role_local)
+            row.star.visibility = View.GONE
+            row.card.strokeColor = ctx.color(if (isOpenAi) R.color.accent else R.color.stroke)
             row.card.setOnClickListener {
                 startActivity(Intent(ctx, ModelEditActivity::class.java).putExtra(ModelEditActivity.EXTRA_ID, profile.id))
             }
