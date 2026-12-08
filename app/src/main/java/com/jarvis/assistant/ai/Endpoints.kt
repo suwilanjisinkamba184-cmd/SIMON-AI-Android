@@ -11,9 +11,14 @@ object Endpoints {
         return runCatching { URI(if ("://" in t) t else "http://$t") }.getOrNull()
     }
 
+    /**
+     * Cloud endpoints must use HTTPS. HTTP is permitted only for an explicitly configured loopback or
+     * private/local-network server such as LM Studio on the owner's Wi-Fi.
+     */
     fun secure(url: String): Boolean {
         val u = url.toHttpUrlOrNull() ?: return false
-        return u.isHttps && u.username.isEmpty() && u.password.isEmpty() && u.query == null && u.fragment == null
+        val clean = u.username.isEmpty() && u.password.isEmpty() && u.query == null && u.fragment == null
+        return clean && (u.isHttps || (u.scheme == "http" && isLocal(url)))
     }
 
     fun credentialOrigin(url: String): String? {
