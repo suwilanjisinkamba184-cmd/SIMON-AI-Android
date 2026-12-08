@@ -59,7 +59,7 @@ class AppFlowTest {
     @Test
     fun allPagesOpen() {
         settings.onboarded = true
-        settings.saveProfile(ModelProfile(name = "Claude", providerId = "anthropic", baseUrl = "https://api.anthropic.com", apiKey = "k", model = "claude-opus-5-5"))
+        settings.saveProfile(ModelProfile(name = "OpenAI", providerId = "openai", baseUrl = "https://api.openai.com/v1", apiKey = "sk-test", model = "gpt-5"))
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 for (tab in listOf(R.id.nav_models, R.id.nav_settings, R.id.nav_home)) {
@@ -121,12 +121,12 @@ class AppFlowTest {
     fun oldSettingsAreMigrated() {
         ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE).edit()
             .putString("provider", "lmstudio")
-            .putString("p.anthropic.key", "sk-old")
+            .putString("p.openai.key", "sk-old")
             .putString("p.lmstudio.base", "http://10.0.0.5:1234/v1")
             .putString("p.lmstudio.model", "qwen")
             .commit()
         val names = settings.profiles().map { it.providerId }
-        assertEquals(listOf("anthropic", "lmstudio"), names)
+        assertEquals(listOf("openai", "lmstudio"), names)
         assertEquals("lmstudio", settings.primary()?.providerId)
     }
 
