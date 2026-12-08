@@ -198,7 +198,7 @@ class CloudVoiceTest {
         val speaker = Speaker(ctx)
         speaker.speak("Hello there.") { done = true }
         waitFor { speaker.lastError != null && done }
-        assertTrue(speaker.lastError!!, "HTTPS" in speaker.lastError!!)
+        assertTrue("HTTPS error should remain visible when Kokoro is unavailable", "HTTPS" in speaker.lastError!!)
         assertEquals(0, server.requestCount)
         assertTrue("speech callback completes even when the local model is not installed", done)
         assertTrue(
