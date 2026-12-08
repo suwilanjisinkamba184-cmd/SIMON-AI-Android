@@ -21,7 +21,11 @@ class ModelsFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View {
         _ui = FragmentModelsBinding.inflate(inflater, container, false)
         settings = Settings(requireContext())
-        ui.addButton.setOnClickListener { startActivity(Intent(requireContext(), ModelEditActivity::class.java)) }
+        ui.addButton.setOnClickListener {
+            val missing = PROVIDERS.firstOrNull { provider -> settings.profiles().none { it.providerId == provider.id } }
+            startActivity(Intent(requireContext(), ModelEditActivity::class.java)
+                .putExtra(ModelEditActivity.EXTRA_PROVIDER_ID, missing?.id ?: "openai"))
+        }
         ui.fallbackSwitch.isChecked = settings.fallbackEnabled
         ui.fallbackSwitch.setOnCheckedChangeListener { _, v -> settings.fallbackEnabled = v }
         return ui.root
