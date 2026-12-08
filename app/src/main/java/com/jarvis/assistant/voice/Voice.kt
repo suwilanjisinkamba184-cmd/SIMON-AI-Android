@@ -66,7 +66,7 @@ class Speaker(context: Context, private val offlineOnly: Boolean = false) {
         if (!kokoroReady) {
             val localError = Kokoro.lastError
                 ?: "Kokoro voice is not ready. Download or repair the local voice model in Settings."
-            configurationError = listOfNotNull(configurationError, localError).distinct().joinToString("\n")
+            configurationError = listOfNotNull(configurationError, cloud.lastError, localError).distinct().joinToString("\n")
             playbackFailedState = true
             speakingWithKokoro = false
             Handler(Looper.getMainLooper()).post(onDone)
