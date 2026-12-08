@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -37,7 +38,11 @@ class CallAssistantSettingsActivity : AppCompatActivity() {
             setPadding(dp(20), dp(20), dp(20), dp(28))
             setBackgroundColor(getColor(R.color.bg))
         }
-        setContentView(root)
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            addView(root)
+        }
+        setContentView(scroll)
 
         root.addView(TextView(this).apply {
             text = "SIMON Call Assistant"
