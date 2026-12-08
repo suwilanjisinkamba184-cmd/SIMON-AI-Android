@@ -71,7 +71,7 @@ object Kokoro {
         private set
 
     /**
-     * Set when the model couldn't load, so callers fall back to the system voice. A failed load is usually a passing
+     * Set when the model couldn't load, so callers receive an explicit speech failure; no platform TTS fallback is used. A failed load is usually a passing
      * shortage of memory (the on-device model was loaded at the same time), so loading is tried again after a while
      * instead of leaving Kokoro off until the app restarts.
      */
@@ -279,7 +279,7 @@ object Kokoro {
                 tts = it
                 Log.i(TAG, "loaded in ${SystemClock.elapsedRealtime() - t0} ms")
             }
-        } catch (e: Throwable) { // native errors included: never crash, fall back to the system voice
+        } catch (e: Throwable) { // native errors included: never crash or switch to platform TTS
             Log.e(TAG, "load failed", e)
             lastError = "Loading failed: $e"
             failedAt = SystemClock.elapsedRealtime().coerceAtLeast(1L)
