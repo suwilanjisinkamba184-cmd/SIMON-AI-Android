@@ -31,23 +31,25 @@ class OpenAiCompatibleSession(
 
     /** A server on this phone: fail fast when it is down, give it time when it is busy reading a long prompt. */
     private val onPhone = Endpoints.isLoopback(config.baseUrl)
+    private val onLocalNetwork = Endpoints.isLocal(config.baseUrl)
     private val withTools = toolSpecs.isNotEmpty()
 
     // One shared client (connection pool and threads); only the timeouts differ per session.
     private val http = (config.runtimeClient ?: SHARED_CLIENT).newBuilder()
         .followRedirects(false)
-        .connectTimeout(if (onPhone) 3 else 20, TimeUnit.SECONDS)
+        .connectTimeout(if (onLocalNetwork) 5 else 20, TimeUnit.SECONDS)
         .readTimeout(
             when {
                 onPhone && withTools -> 240L // a phone-control prompt is long and the phone's model is slow
                 onPhone -> 90L
+                onLocalNetwork -> 180L // a model served by another computer can be slower over Wi-Fi
                 else -> 120L
             },
             TimeUnit.SECONDS,
         )
         .build()
 
-    /** The model asked for. "auto" for Gemini becomes a real model on the first request (see [GeminiModels]). */
+    /** "auto" for LM Studio resolves to the model currently loaded by its OpenAI-compatible server. */
     private var model = config.model
 
     private val cancelled = AtomicBoolean(false)
@@ -101,7 +103,7 @@ class OpenAiCompatibleSession(
                 val bodyReadAt = SystemClock.elapsedRealtime()
                 if (!resp.isSuccessful) {
                     Log.e("JarvisAPI", "HTTP ${resp.code} from ${config.preset.label}")
-                    throw IOException("HTTP ${resp.code} from ${config.preset.label}: ${text.take(500)}")
+                    throw IOException(httpError(resp.code, text))
                 }
                 val parsed = JSONObject(text)
                 val parsedAt = SystemClock.elapsedRealtime()
@@ -180,7 +182,7 @@ class OpenAiCompatibleSession(
                 if (!resp.isSuccessful) {
                     val err = resp.body?.string().orEmpty()
                     Log.e("JarvisAPI", "HTTP ${resp.code}: $err")
-                    throw IOException("HTTP ${resp.code} from ${config.preset.label}: ${err.take(500)}")
+                    throw IOException(httpError(resp.code, err))
                 }
                 val reader = (resp.body ?: throw IOException("Empty response")).byteStream().bufferedReader()
                 while (true) {
@@ -209,6 +211,7 @@ class OpenAiCompatibleSession(
      * no longer exists (HTTP 404) is swapped for a supported one and the request is sent once more.
      */
     private fun execute(stream: Boolean): okhttp3.Response {
+        resolveLocalModelIfNeeded()
         val gemini = GeminiModels.isGemini(config)
         if (gemini && GeminiModels.isAuto(model)) model = GeminiModels.resolve(http, config)
         // A model that hit its limit earlier (today's allowance, or this minute's) is skipped, not asked again.
@@ -272,6 +275,50 @@ class OpenAiCompatibleSession(
                 )
             }
             return response
+        }
+    }
+
+
+    /** LM Studio exposes the currently available model IDs at GET /v1/models. */
+    private fun resolveLocalModelIfNeeded() {
+        if (config.preset.id != "lmstudio" || (model.isNotBlank() && !model.equals("auto", true))) return
+        val request = Request.Builder()
+            .url(config.baseUrl.trimEnd('/') + "/models")
+            .apply { if (config.apiKey.isNotBlank()) header("Authorization", "Bearer \${config.apiKey}") }
+            .get()
+            .build()
+        http.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw IOException(httpError(response.code, body))
+            val data = runCatching { JSONObject(body).optJSONArray("data") }.getOrNull()
+            val available = data?.let { list ->
+                (0 until list.length()).mapNotNull { list.optJSONObject(it)?.optString("id")?.takeIf(String::isNotBlank) }
+            }.orEmpty()
+            model = available.firstOrNull()
+                ?: throw IOException("LM Studio is reachable, but it has no model available. Load a chat model in LM Studio and start its local server.")
+        }
+    }
+
+    private fun httpError(code: Int, body: String): String {
+        val detail = runCatching {
+            val root = JSONObject(body)
+            val error = root.opt("error")
+            when (error) {
+                is JSONObject -> error.optString("message").ifBlank { error.optString("code") }
+                is String -> error
+                else -> root.optString("message")
+            }
+        }.getOrNull().orEmpty().take(220)
+        val provider = config.preset.label
+        val suffix = detail.takeIf { it.isNotBlank() }?.let { " Details: $it" }.orEmpty()
+        return when (code) {
+            400 -> "$provider rejected the request. Check the selected model and its chat/tool support.$suffix"
+            401, 403 -> "$provider rejected the API key or access permission. Check the key and server authentication.$suffix"
+            404 -> "$provider could not find the requested model or API endpoint. Check the model ID and server URL.$suffix"
+            408, 504 -> "$provider timed out. Try again or use a smaller/faster model.$suffix"
+            429 -> "$provider rate or usage limit was reached. Check your API quota and retry later.$suffix"
+            in 500..599 -> "$provider is temporarily unavailable. Try again shortly.$suffix"
+            else -> "$provider returned HTTP $code.$suffix"
         }
     }
 
