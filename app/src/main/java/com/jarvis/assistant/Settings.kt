@@ -21,10 +21,11 @@ data class ProviderPreset(
     val needsKey: Boolean,
 )
 
+@Suppress("java:S5332") // Private LAN HTTP is intentional; Endpoints rejects public cleartext hosts.
 val PROVIDERS = listOf(
     ProviderPreset("openai", "OpenAI", ApiKind.OPENAI_COMPATIBLE, "https://api.openai.com/v1", "gpt-5", true),
     // LM Studio normally serves HTTP on the private LAN; the app validates that only local/private endpoints use HTTP.
-    ProviderPreset("lmstudio", "LM Studio", ApiKind.OPENAI_COMPATIBLE, "http://192.168.1.100:1234/v1", "auto", false),
+    ProviderPreset("lmstudio", "LM Studio", ApiKind.OPENAI_COMPATIBLE, "http://127.0.0.1:1234/v1", "auto", false),
 )
 
 /** One of the two saved AI connections. SIMON routes between OpenAI and LM Studio automatically. */
