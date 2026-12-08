@@ -2,6 +2,9 @@ package com.jarvis.assistant
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.jarvis.assistant.ai.AiMode
+import com.jarvis.assistant.ai.SettingsModelGate
+import com.jarvis.assistant.ai.TaskKind
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -35,6 +38,17 @@ class ModelProviderSettingsTest {
         assertEquals("replacement-key", settings.profiles().first { it.providerId == "openai" }.apiKey)
         assertEquals("auto", settings.profiles().first { it.providerId == "lmstudio" }.model)
         assertTrue(settings.fallbackEnabled)
+    }
+
+    @Test fun offlineModeKeepsTheLocalLmStudioConnectionAvailable() {
+        val settings = Settings(context)
+        settings.saveProfile(ModelProfile(name = "OpenAI", providerId = "openai",
+            baseUrl = "https://api.openai.com/v1", apiKey = "key", model = "gpt-5"))
+        settings.saveProfile(ModelProfile(name = "LM Studio", providerId = "lmstudio",
+            baseUrl = "http://192.168.1.100:1234/v1", apiKey = "", model = "auto"))
+        settings.aiMode = AiMode.OFFLINE
+        val available = SettingsModelGate(settings).plan("hello", TaskKind.CHAT)
+        assertEquals(listOf("lmstudio"), available.map { it.providerId })
     }
 
     @Test fun oldLmStudioHttpsPlaceholderMigratesToHttpAndAutoModel() {
