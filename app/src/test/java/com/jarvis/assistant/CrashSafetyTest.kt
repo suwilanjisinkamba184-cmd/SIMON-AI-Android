@@ -22,7 +22,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowTextToSpeech
-import android.speech.tts.TextToSpeech
 import org.robolectric.annotation.Config
 import java.io.File
 import java.time.Duration
@@ -71,20 +70,17 @@ class CrashSafetyTest {
     }
 
     @Test
-    fun kokoroFailingFallsBackAndStillFinishesSpeaking() {
+    fun kokoroFailureIsReportedWithoutUsingPlatformTextToSpeech() {
         fakeInstall(Kokoro.modelDir(ctx), listOf("voices.bin", "model.int8.onnx", "tokens.txt"))
         val speaker = Speaker(ctx)
         assertTrue(speaker.usingKokoro)
         var done = false
         speaker.speak("Hello there.") { done = true }
-        assertTrue(waitFor { Kokoro.failed })
-        assertFalse("switches to the system voice", speaker.usingKokoro)
-        // The sentence Kokoro could not say is spoken by Android's voice instead of being skipped.
-        assertTrue(waitFor { ShadowTextToSpeech.getLastTextToSpeechInstance() != null })
-        val tts = ShadowTextToSpeech.getLastTextToSpeechInstance()
-        shadowOf(tts).onInitListener.onInit(TextToSpeech.SUCCESS)
-        assertTrue(waitFor { shadowOf(tts).lastSpokenText == "Hello there." })
-        assertTrue("onDone still fires so the conversation can continue", waitFor { done })
+        assertTrue("Kokoro load failure is detected", waitFor { Kokoro.failed })
+        assertFalse("failed Kokoro is no longer reported as ready", speaker.usingKokoro)
+        assertTrue("the caller is notified and the conversation can continue", waitFor { done })
+        assertNotNull("a useful local voice error is exposed", speaker.lastError)
+        assertNull("Android/Google system TTS must never be started", ShadowTextToSpeech.getLastTextToSpeechInstance())
     }
 
     @Test
