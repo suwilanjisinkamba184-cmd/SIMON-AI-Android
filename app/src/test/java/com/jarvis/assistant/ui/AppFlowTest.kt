@@ -92,14 +92,14 @@ class AppFlowTest {
                 ShadowLooper.idleMainLooper()
                 assertEquals("LM Studio", a.findViewById<android.widget.EditText>(R.id.name).text.toString())
                 a.findViewById<android.widget.EditText>(R.id.baseUrl).setText("https://192.168.1.50:1234/v1")
-                a.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.primarySwitch).isChecked = true
                 a.findViewById<android.view.View>(R.id.saveButton).performClick()
             }
         }
         val local = settings.profiles().first { it.providerId == "lmstudio" }
         assertEquals("https://192.168.1.50:1234/v1", local.baseUrl)
-        assertEquals(local.id, settings.primaryId)
-        assertEquals(listOf(local.id, claude.id), settings.modelsInOrder().map { it.id })
+        // Provider priority is automatic; OpenAI remains first and LM Studio is the fallback.
+        assertEquals(claude.id, settings.primaryId)
+        assertEquals(listOf(claude.id, local.id), settings.modelsInOrder().map { it.id })
 
         // A missing key is caught before saving.
         ActivityScenario.launch(ModelEditActivity::class.java).use { scenario ->
