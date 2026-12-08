@@ -25,6 +25,16 @@
 - Respect Android background-start, battery and microphone restrictions. Force-stop requires the user to reopen the app.
 - Restore user-enabled routines/reminders after reboot where Android permits.
 
+## AI model architecture
+- Keep the owner-facing model choices to two: OpenAI and LM Studio.
+- OpenAI is the preferred online model. LM Studio is the local-network option and fallback.
+- SIMON selects the provider automatically; do not ask the owner to choose a provider for each conversation.
+- LM Studio runs on a separate computer or server on the same trusted local network. It is not an on-phone LLM and cannot be reached when that computer/server is off or the phone is on another network.
+- Use HTTPS for cloud endpoints. Permit HTTP only for validated loopback/private LAN endpoints used by local inference.
+- Resolve the loaded LM Studio model from its OpenAI-compatible model-list endpoint when the model is set to auto.
+- A basic connection test must not require function calling. Phone-control automation separately requires a model that supports compatible tool/function calling.
+- Keep the embedded on-phone LLM disabled in the two-provider configuration to avoid loading a large third model on 2–4 GB devices.
+
 ## Connectivity and actions
 - Automatic per-task online/offline routing; no manual whole-app mode switching for ordinary tasks.
 - Remember the user's explicit permission to reconnect for approved online tasks; provide a clear revoke control.
