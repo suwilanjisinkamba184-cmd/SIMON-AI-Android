@@ -34,6 +34,7 @@ class ModelEditActivity : AppCompatActivity() {
 
         ui.pageTitle.text = getString(if (existing == null) R.string.add_model else R.string.edit_model)
         ui.delete.visibility = if (existing == null) View.GONE else View.VISIBLE
+        ui.primarySwitch.visibility = View.GONE
         ui.back.setOnClickListener { finish() }
         ui.delete.setOnClickListener { confirmDelete() }
         ui.testButton.setOnClickListener { test() }
@@ -50,11 +51,11 @@ class ModelEditActivity : AppCompatActivity() {
             ui.model.setText(start.model)
             ui.baseUrl.setText(start.toConfig().baseUrl)
             ui.effortChips.select(start.effort)
-            ui.primarySwitch.isChecked = settings.primaryId == start.id
+            ui.primarySwitch.isChecked = false
         } else {
             applyPresetDefaults(preset, previous = null)
             ui.effortChips.select("medium")
-            ui.primarySwitch.isChecked = settings.profiles().isEmpty()
+            ui.primarySwitch.isChecked = false
         }
         ui.providerChips.select(preset.id)
         showFieldsFor(preset)
@@ -145,7 +146,6 @@ class ModelEditActivity : AppCompatActivity() {
     private fun save() {
         val profile = current() ?: return
         settings.saveProfile(profile)
-        if (ui.primarySwitch.isChecked) settings.primaryId = profile.id
         finish()
     }
 
