@@ -22,15 +22,9 @@ data class ProviderPreset(
 )
 
 val PROVIDERS = listOf(
-    ProviderPreset("anthropic", "Claude (Anthropic)", ApiKind.ANTHROPIC, "https://api.anthropic.com", "claude-opus-5-5", true),
     ProviderPreset("openai", "OpenAI", ApiKind.OPENAI_COMPATIBLE, "https://api.openai.com/v1", "gpt-5", true),
-    ProviderPreset("lmstudio", "LM Studio (local)", ApiKind.OPENAI_COMPATIBLE, "https://192.168.1.100:1234/v1", "local-model", false),
-    ProviderPreset("ollama", "Ollama (local)", ApiKind.OPENAI_COMPATIBLE, "https://192.168.1.100:11434/v1", "qwen2.5:14b", false),
-    ProviderPreset("openrouter", "OpenRouter", ApiKind.OPENAI_COMPATIBLE, "https://openrouter.ai/api/v1", "anthropic/claude-opus-5-5", true),
-    // "auto": Jarvis picks the newest supported Gemini model for the key (see GeminiModels); a model ID can still be typed.
-    ProviderPreset("gemini", "Google Gemini", ApiKind.OPENAI_COMPATIBLE, "https://generativelanguage.googleapis.com/v1beta/openai", "auto", true),
-    ProviderPreset("groq", "Groq", ApiKind.OPENAI_COMPATIBLE, "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile", true),
-    ProviderPreset("custom", "Custom (OpenAI-compatible)", ApiKind.OPENAI_COMPATIBLE, "https://localhost:8080/v1", "", false),
+    // LM Studio normally serves HTTP on the private LAN; the app validates that only local/private endpoints use HTTP.
+    ProviderPreset("lmstudio", "LM Studio", ApiKind.OPENAI_COMPATIBLE, "http://192.168.1.100:1234/v1", "auto", false),
 )
 
 /** A model the user has saved. Several can exist; one is primary, the rest are fallbacks in order. */
@@ -44,14 +38,14 @@ data class ModelProfile(
     val effort: String = "medium",
     internal val runtimeClient: OkHttpClient? = null,
 ) {
-    val preset get() = PROVIDERS.firstOrNull { it.id == providerId } ?: PROVIDERS.last()
+    val preset get() = PROVIDERS.firstOrNull { it.id == providerId } ?: PROVIDERS.first()
     fun toConfig(): ProviderConfig {
         val fixed = preset.needsKey
         val url = if (fixed) preset.defaultBaseUrl else baseUrl
         val key = when {
             fixed && !Endpoints.sameOrigin(baseUrl, url) -> ""
-            !fixed && providerId != "custom" -> ""
-            else -> apiKey
+            fixed || providerId == "lmstudio" -> apiKey
+            else -> ""
         }
         return ProviderConfig(preset, url, key, model, if (preset.kind == ApiKind.ANTHROPIC) effort else "", runtimeClient)
     }
@@ -159,8 +153,11 @@ class Settings(context: Context) {
 
     fun profiles(): List<ModelProfile> {
         migrateLegacyProvider()
-        val arr = JSONArray(prefs.getString("profiles", "[]"))
-        return (0 until arr.length()).map { ModelProfile.fromJson(arr.getJSONObject(it)) }
+        val arr = runCatching { JSONArray(prefs.getString("profiles", "[]")) }.getOrElse { JSONArray() }
+        val supported = PROVIDERS.map { it.id }.toSet()
+        return (0 until arr.length()).mapNotNull { index ->
+            runCatching { ModelProfile.fromJson(arr.getJSONObject(index)) }.getOrNull()
+        }.filter { it.providerId in supported }
     }
 
     var primaryId: String?
@@ -177,11 +174,11 @@ class Settings(context: Context) {
     }
 
     fun saveProfile(profile: ModelProfile) {
-        val all = profiles().toMutableList()
-        val i = all.indexOfFirst { it.id == profile.id }
-        if (i >= 0) all[i] = profile else all += profile
+        require(profile.providerId in PROVIDERS.map { it.id }) { "Choose OpenAI or LM Studio." }
+        // Keep one connection per provider: one primary and one fallback, never a long provider catalogue.
+        val all = profiles().filterNot { it.id == profile.id || it.providerId == profile.providerId } + profile
         writeProfiles(all)
-        if (all.size == 1) primaryId = profile.id
+        if (all.size == 1 || primaryId == null) primaryId = profile.id
     }
 
     fun deleteProfile(id: String) {
@@ -328,7 +325,7 @@ class Settings(context: Context) {
 
     /** Use the model server that ships inside the app. Turn off to rely on Termux or cloud models only. */
     var embeddedRuntimeEnabled: Boolean
-        get() = prefs.getBoolean("embedded_runtime", true)
+        get() = prefs.getBoolean("embedded_runtime", false)
         set(v) = prefs.edit().putBoolean("embedded_runtime", v).apply()
 
     /** Random key the app uses to talk to its own model server; no other app knows it. */
