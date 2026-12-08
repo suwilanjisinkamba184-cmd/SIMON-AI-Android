@@ -35,7 +35,7 @@ class CallAssistantSettingsActivity : AppCompatActivity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(20), dp(20), dp(28))
-            setBackgroundColor(getColor(R.color.background))
+            setBackgroundColor(getColor(R.color.bg))
         }
         setContentView(root)
 
