@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
 import com.jarvis.assistant.R
+import com.jarvis.assistant.call.CallAssistantSettingsActivity
+import com.google.android.material.button.MaterialButton
 import com.jarvis.assistant.service.JarvisService
 import com.jarvis.assistant.voice.WakePhrase
 import android.view.LayoutInflater
@@ -38,7 +40,7 @@ class SettingsFragment : Fragment() {
 
         // Voice
         ui.engineChips.addChoice(getString(R.string.engine_kokoro), "kokoro")
-        CLOUD_VOICES.forEach { ui.engineChips.addChoice(it.name, it.id) }
+        CLOUD_VOICES.filterNot { it.id == "gemini" }.forEach { ui.engineChips.addChoice(it.name, it.id) }
         ui.engineChips.select(settings.voiceEngine)
         ui.engineChips.setOnCheckedStateChangeListener { _, _ ->
             saveCloudFields()
@@ -105,6 +107,14 @@ class SettingsFragment : Fragment() {
         runCatching {
             refreshers += AssistantSection.attach(requireContext(), settings, ui.scroll.getChildAt(0) as ViewGroup)
         }.onFailure { android.util.Log.e("Settings", "could not add the Assistant section", it) }
+
+        val content = ui.scroll.getChildAt(0) as? ViewGroup
+        content?.addView(MaterialButton(requireContext()).apply {
+            text = "Call Assistant settings"
+            setOnClickListener {
+                startActivity(Intent(requireContext(), CallAssistantSettingsActivity::class.java))
+            }
+        }, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         return ui.root
     }
 
@@ -165,7 +175,7 @@ class SettingsFragment : Fragment() {
     private fun showVoiceSection() {
         val engine = settings.voiceEngine
         ui.kokoroSection.visibility = if (engine == "kokoro") View.VISIBLE else View.GONE
-        val preset = CLOUD_VOICES.firstOrNull { it.id == engine }
+        val preset = CLOUD_VOICES.firstOrNull { it.id == engine && it.id != "gemini" }
         ui.cloudSection.visibility = if (preset != null) View.VISIBLE else View.GONE
         ui.voiceError.visibility = View.GONE
         shownCloud = preset?.id
@@ -198,7 +208,7 @@ class SettingsFragment : Fragment() {
 
     private fun previewVoice() {
         saveCloudFields()
-        val cloud = CLOUD_VOICES.firstOrNull { it.id == settings.voiceEngine }
+        val cloud = CLOUD_VOICES.firstOrNull { it.id == settings.voiceEngine && it.id != "gemini" }
         if (cloud != null && cloud.needsKey && settings.cloudVoice(cloud.id).apiKey.isBlank()) {
             Toast.makeText(requireContext(), getString(R.string.add_key_first, cloud.name), Toast.LENGTH_SHORT).show()
             return
