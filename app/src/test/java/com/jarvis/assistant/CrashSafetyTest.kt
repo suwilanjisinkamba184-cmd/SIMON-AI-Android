@@ -72,6 +72,7 @@ class CrashSafetyTest {
     @Test
     fun kokoroFailureIsReportedWithoutUsingPlatformTextToSpeech() {
         fakeInstall(Kokoro.modelDir(ctx), listOf("voices.bin", "model.int8.onnx", "tokens.txt"))
+        val existingSystemTts = ShadowTextToSpeech.getLastTextToSpeechInstance()
         val speaker = Speaker(ctx)
         assertTrue(speaker.usingKokoro)
         var done = false
@@ -80,7 +81,10 @@ class CrashSafetyTest {
         assertFalse("failed Kokoro is no longer reported as ready", speaker.usingKokoro)
         assertTrue("the caller is notified and the conversation can continue", waitFor { done })
         assertNotNull("a useful local voice error is exposed", speaker.lastError)
-        assertNull("Android/Google system TTS must never be started", ShadowTextToSpeech.getLastTextToSpeechInstance())
+        assertTrue(
+            "Android/Google system TTS must not be started as a fallback",
+            ShadowTextToSpeech.getLastTextToSpeechInstance() === existingSystemTts,
+        )
     }
 
     @Test
