@@ -325,8 +325,8 @@ class Settings(context: Context) {
 
     /** Use the model server that ships inside the app. Turn off to rely on Termux or cloud models only. */
     var embeddedRuntimeEnabled: Boolean
-        get() = prefs.getBoolean("embedded_runtime", false)
-        set(v) = prefs.edit().putBoolean("embedded_runtime", v).apply()
+        get() = false
+        set(_) = prefs.edit().putBoolean("embedded_runtime", false).apply()
 
     /** Random key the app uses to talk to its own model server; no other app knows it. */
     var runtimeApiKey: String
