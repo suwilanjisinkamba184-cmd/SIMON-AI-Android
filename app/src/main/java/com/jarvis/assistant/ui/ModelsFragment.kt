@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import com.jarvis.assistant.R
 import com.jarvis.assistant.Settings
+import com.jarvis.assistant.PROVIDERS
 import com.jarvis.assistant.databinding.FragmentModelsBinding
 import com.jarvis.assistant.databinding.ItemModelBinding
 
@@ -60,6 +61,12 @@ class ModelsFragment : Fragment() {
                 startActivity(Intent(ctx, ModelEditActivity::class.java).putExtra(ModelEditActivity.EXTRA_ID, profile.id))
             }
         }
-        ui.addButton.text = getString(if (models.isEmpty()) R.string.add_first_model else R.string.add_another_model)
+        val missing = PROVIDERS.filterNot { provider -> models.any { it.providerId == provider.id } }
+        ui.addButton.visibility = if (missing.isEmpty()) View.GONE else View.VISIBLE
+        ui.addButton.text = when {
+            models.isEmpty() -> getString(R.string.add_first_model)
+            missing.size == 1 -> getString(R.string.add_connection_named, missing.first().label)
+            else -> getString(R.string.add_another_model)
+        }
     }
 }
