@@ -30,7 +30,7 @@ class Speaker(context: Context, private val offlineOnly: Boolean = false) {
     @Volatile private var measurable = false
 
     private val kokoroReady get() = Kokoro.isInstalled(app) && !Kokoro.failed
-    val usingKokoro get() = kokoroReady && settings.voiceEngine in setOf("kokoro", "system")
+    val usingKokoro get() = kokoroReady && settings.voiceEngine == "kokoro"
     val canSpeakOffline get() = kokoroReady
     val playbackFailed get() = speakingWithKokoro && Kokoro.lastError != null
 
