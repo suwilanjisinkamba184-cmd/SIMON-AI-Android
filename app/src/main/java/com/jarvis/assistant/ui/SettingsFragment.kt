@@ -38,7 +38,6 @@ class SettingsFragment : Fragment() {
 
         // Voice
         ui.engineChips.addChoice(getString(R.string.engine_kokoro), "kokoro")
-        ui.engineChips.addChoice(getString(R.string.engine_system), "system")
         CLOUD_VOICES.forEach { ui.engineChips.addChoice(it.name, it.id) }
         ui.engineChips.select(settings.voiceEngine)
         ui.engineChips.setOnCheckedStateChangeListener { _, _ ->
