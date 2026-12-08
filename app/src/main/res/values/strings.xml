@@ -126,6 +126,8 @@
     <string name="lang_en_hint">Offline recognition on your phone. English only.</string>
     <string name="models_title">SIMON Brain</string>
     <string name="models_intro">Two connections only: OpenAI for online intelligence and LM Studio for local-network use. SIMON selects the available connection automatically. Tap a connection to edit it.</string>
+    <string name="model_role_online">ONLINE PRIMARY</string>
+    <string name="model_role_local">LOCAL NETWORK</string>
     <string name="no_models">No models yet</string>
     <string name="no_models_hint">Add Claude, OpenAI, or a model running on your own computer with LM Studio or Ollama.</string>
     <string name="add_model">Add model</string>
