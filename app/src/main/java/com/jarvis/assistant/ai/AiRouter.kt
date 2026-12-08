@@ -39,7 +39,7 @@ class AiRouter(
         val saved = settings.profiles()
             .filter { it.id != RuntimeConfig.BUILTIN_PROFILE_ID }
             .sortedBy { if (it.providerId == "openai") 0 else 1 }
-            .let { if (settings.fallbackEnabled) it else it.take(1) }
+            .let { if (settings.fallbackEnabled || settings.aiMode == AiMode.OFFLINE) it else it.take(1) }
         val all = listOfNotNull(embedded) + saved
         val byId = all.associateBy { it.id }
         val candidates = all.map { Candidate(it.id, Endpoints.isLocal(it.baseUrl)) }
