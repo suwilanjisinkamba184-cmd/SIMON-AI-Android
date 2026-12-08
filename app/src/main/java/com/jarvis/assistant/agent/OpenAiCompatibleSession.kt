@@ -284,7 +284,7 @@ class OpenAiCompatibleSession(
         if (config.preset.id != "lmstudio" || (model.isNotBlank() && !model.equals("auto", true))) return
         val request = Request.Builder()
             .url(config.baseUrl.trimEnd('/') + "/models")
-            .apply { if (config.apiKey.isNotBlank()) header("Authorization", "Bearer \${config.apiKey}") }
+            .apply { if (config.apiKey.isNotBlank()) header("Authorization", "Bearer ${config.apiKey}") }
             .get()
             .build()
         http.newCall(request).execute().use { response ->
