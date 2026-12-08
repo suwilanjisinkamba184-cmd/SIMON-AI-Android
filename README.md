@@ -6,10 +6,10 @@
 
 **Your personal voice assistant for Android — offline-first, privacy-aware and optimised for budget phones.**
 
-Say *"Hey SIMON, text Mum I'm on my way"* and SIMON opens the app, finds the chat, drafts the message and lets you review and tap Send on your phone. It works with Claude, OpenAI, or a model running on your own computer.
+Say *"Wake up Simon, text Mum I'm on my way"* and SIMON opens the app, finds the chat, drafts the message and lets you review and tap Send on your phone. It works with Claude, OpenAI, or a model running on your own computer.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Android 10+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](#requirements)
+[![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white)](#requirements)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 
 
@@ -56,9 +56,9 @@ Phone assistants can answer questions, but most of them can't use your apps for 
 ## Features
 
 ### Voice and conversation
-- **"Hey SIMON" wake word.** Offline keyword spotting with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), so no audio leaves the phone while it waits.
-- **Talk naturally.** Talk over SIMON to interrupt it, or just say "stop". After it answers, carry on without the wake word ("...and tell her I'll be late"); it remembers the last few exchanges. Say "Hey SIMON" during a task to stop or redirect it.
-- **One-breath commands.** "Hey SIMON, turn on the flashlight" works without waiting for a prompt. If you pause after "Hey SIMON", it asks "Yes?".
+- **"Wake up Simon" wake word.** Offline keyword spotting with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), so no audio leaves the phone while it waits.
+- **Talk naturally.** Talk over SIMON to interrupt it, or just say "stop". After it answers, carry on without the wake word ("...and tell her I'll be late"); it remembers the last few exchanges. Say "Wake up Simon" during a task to stop or redirect it.
+- **One-breath commands.** "Wake up Simon, turn on the flashlight" works without waiting for a prompt. If you pause after "Wake up Simon", it asks "Yes?".
 - **Offline speech recognition** with a streaming Zipformer model. Quiet voices, like someone across the room, are boosted automatically. Google's recognizer is used only if you skip that download.
 - **Your choice of voice.** [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) runs on the phone with 11 voices (British and American), or use a cloud voice from **Google Gemini** (reuses your Gemini key), **OpenAI**, **ElevenLabs**, **Fish Audio** or any OpenAI-compatible server. If a cloud voice can't be reached, SIMON falls back to Kokoro or the phone's own voice.
 - **A voice that keeps up with the conversation.** Kokoro starts speaking after the first clause of a reply and makes each next sentence while the current one plays, so there is no silence between them. It measures how fast your phone makes speech and adjusts to it. See [Voice speed](#voice-speed).
@@ -86,7 +86,7 @@ Sharing works with the assistant switched off and without microphone or phone-co
 
 In **Home → Routines**, run **Study time** to set media volume to 20% and ask your clock app to start a 25-minute timer. Tap the routine name to edit it. **Add your notes app** lets you choose which installed app should open next.
 
-Choose **Create your own** to name a routine and arrange up to five actions. Tap a step to change, move, or remove it, then choose **Preview and save**. Say “Hey SIMON, study time”, type the name on Home, or tap **Run**. You can also say “run routine” followed by its name.
+Choose **Create your own** to name a routine and arrange up to five actions. Tap a step to change, move, or remove it, then choose **Preview and save**. Say “Wake up Simon, study time”, type the name on Home, or tap **Run**. You can also say “run routine” followed by its name.
 
 Routine steps run locally on an unlocked phone. If a step fails, SIMON tells you which step stopped. Say or type “continue routine” to skip it and run the remaining steps, or “cancel” to stop. A new command or locking the phone clears a paused routine.
 
@@ -120,7 +120,7 @@ Routine steps run locally on an unlocked phone. If a step fails, SIMON tells you
 - An API key for a cloud model, **or** a computer running LM Studio or Ollama.
 
 ### Download
-1. Get the latest `SIMON-*.apk` from [**Releases**](https://github.com/suwilanjisinkamba184-cmd/SIMON-AI-Android/releases).
+1. Download a SIMON AI APK from [**Releases**](https://github.com/suwilanjisinkamba184-cmd/SIMON-AI-Android/releases).
 2. Open it on your phone. If asked, allow your browser or file manager to **install unknown apps**.
 3. Open SIMON and follow the setup walkthrough.
 
@@ -132,7 +132,7 @@ The walkthrough guides you through each step and ticks it off when it's done. Yo
 
 | Step | What it's for |
 |---|---|
-| **Microphone and notifications** | Hearing "Hey SIMON", and the status notification. |
+| **Microphone and notifications** | Hearing "Wake up Simon", and the status notification. |
 | **Phone control** (accessibility service) | Reading the screen and tapping and typing for you. On Android 13+ you may see *"Restricted setting"*. Fix it in *Settings → Apps → SIMON → ⋮ → Allow restricted settings*, then try again. |
 | **Background running** | Stops Android from closing SIMON. On Samsung, Xiaomi, Huawei and similar phones, also set SIMON to *Unrestricted* in its battery settings. |
 | **Downloads** (175 MB, use Wi-Fi) | Wake word (17 MB), speech recognition (57 MB) and the Kokoro voice (100 MB). |
@@ -179,7 +179,7 @@ flowchart LR
     D -- "finished" --> G["Kokoro voice<br/>(on device)"]
 ```
 
-1. **Listen.** One microphone stream feeds the wake word detector. After "Hey SIMON", the same audio, including the moment just before the wake word, goes to the speech recognizer, so nothing you say is cut off.
+1. **Listen.** One microphone stream feeds the wake word detector. After "Wake up Simon", the same audio, including the moment just before the wake word, goes to the speech recognizer, so nothing you say is cut off.
 2. **Look.** The accessibility service turns the current screen into a compact numbered list, like `[12] Button "Send"`.
 3. **Think.** The model gets the task, the screen and a set of tools: `tap`, `type_text`, `scroll`, `swipe`, `open_app`, `press_key`, `look_at_screen`, `ask_user`, `finish` and more. It picks one action.
 4. **Act.** SIMON performs the action, reads the screen again and repeats until the model calls `finish`.
@@ -284,7 +284,7 @@ Found a security problem? Please see [SECURITY.md](SECURITY.md).
 Ideas we'd love help with:
 
 - [ ] More languages for the wake word, speech recognition and voice
-- [x] Custom wake words. In **Settings → Listening → Wake phrase**, add an English phrase or clear it to restore the default. “Hey SIMON” and “SIMON” also work with a custom phrase.
+- [x] Custom wake words. In **Settings → Listening → Wake phrase**, add an English phrase or clear it to restore the default. “Wake up Simon” and “SIMON” also work with a custom phrase.
 - [x] 32-bit ARM and x86_64 builds
 - [x] Task history with replay of each step. Open **Home → Task history**, choose a task, and use **Previous** and **Next** to review what happened. The latest 100 saved tasks stay on your phone. You can delete individual entries, clear the history, or turn off recording in Settings.
 - [x] Per-app tips that help the model. Common apps such as WhatsApp, YouTube and Gmail have built-in tips. Add your own in **Settings → About you → Tips for apps**, one per line, e.g. `WhatsApp: the search icon is at the top right`.
@@ -302,7 +302,7 @@ SIMON is built on these open-source projects and models. Each keeps its own lice
 |---|---|---|
 | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | On-device wake word, speech recognition and text-to-speech engine | Apache-2.0 |
 | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) | The voice | Apache-2.0 |
-| [Zipformer keyword spotter](https://k2-fsa.github.io/sherpa/onnx/kws/index.html) (gigaspeech 3.3M) | "Hey SIMON" detection | See model page |
+| [Zipformer keyword spotter](https://k2-fsa.github.io/sherpa/onnx/kws/index.html) (gigaspeech 3.3M) | "Wake up Simon" detection | See model page |
 | [Kroko streaming Zipformer](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) | Speech recognition | See model page |
 | [Anthropic Java SDK](https://github.com/anthropics/anthropic-sdk-java) | Claude API | MIT |
 | [OkHttp](https://github.com/square/okhttp) | OpenAI-compatible APIs | Apache-2.0 |
