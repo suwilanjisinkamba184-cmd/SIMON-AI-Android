@@ -50,7 +50,7 @@
     </style>
 
     <style name="Jarvis.NavIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
-        <item name="android:color">@color/accent_faint</item>
+        <item name="android:color">@color/accent</item>
     </style>
 
     <style name="Jarvis.Card" parent="Widget.Material3.CardView.Outlined">
