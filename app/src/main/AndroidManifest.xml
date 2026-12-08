@@ -43,7 +43,7 @@
     <application
         android:name=".JarvisApp"
         android:allowBackup="false"
-        android:label="Jarvis"
+        android:label="SIMON AI"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:networkSecurityConfig="@xml/network_security_config"
