@@ -17,9 +17,11 @@ import android.telecom.VideoProfile
 class SimonInCallService : InCallService() {
     private val main = Handler(Looper.getMainLooper())
     private val callbacks = mutableMapOf<Call, Call.Callback>()
+    private val trackedCalls = linkedSetOf<Call>()
 
     override fun onCallAdded(call: Call) {
         super.onCallAdded(call)
+        trackedCalls += call
         activeCall = call
         val callback = object : Call.Callback() {
             override fun onStateChanged(call: Call, state: Int) {
@@ -60,7 +62,8 @@ class SimonInCallService : InCallService() {
     }
 
     private fun clear(call: Call) {
-        if (activeCall === call) activeCall = null
+        trackedCalls.remove(call)
+        if (activeCall === call) activeCall = trackedCalls.lastOrNull()
         InCallActivity.refresh()
     }
 
@@ -81,17 +84,18 @@ class SimonInCallService : InCallService() {
         }
 
         fun setSpeaker(enabled: Boolean) {
-            // The active InCallService instance owns the route; use the instance helper below.
-            routeSpeaker = enabled
             routeRequest?.invoke(enabled)
         }
 
-        @Volatile private var routeSpeaker = false
+        @Volatile private var speakerOn = false
+        val isSpeakerOn: Boolean get() = speakerOn
         @Volatile private var routeRequest: ((Boolean) -> Unit)? = null
     }
 
-    override fun onCallAudioStateChanged(audioState: android.telecom.CallAudioState) {
+    override fun onCallAudioStateChanged(audioState: CallAudioState) {
         super.onCallAudioStateChanged(audioState)
+        speakerOn = audioState.route == CallAudioState.ROUTE_SPEAKER
+        InCallActivity.refresh()
     }
 
     override fun onCreate() {
