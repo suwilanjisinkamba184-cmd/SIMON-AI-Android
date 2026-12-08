@@ -157,7 +157,15 @@ class Settings(context: Context) {
         val supported = PROVIDERS.map { it.id }.toSet()
         return (0 until arr.length()).mapNotNull { index ->
             runCatching { ModelProfile.fromJson(arr.getJSONObject(index)) }.getOrNull()
-        }.filter { it.providerId in supported }
+        }.filter { it.providerId in supported }.map { profile ->
+            if (profile.providerId != "lmstudio") profile
+            else profile.copy(
+                // Older builds stored LM Studio as HTTPS and used a placeholder model ID; migrate to its real local API.
+                baseUrl = if (profile.baseUrl.startsWith("https://") && Endpoints.isLocal(profile.baseUrl))
+                    "http://" + profile.baseUrl.removePrefix("https://") else profile.baseUrl,
+                model = if (profile.model.isBlank() || profile.model == "local-model") "auto" else profile.model,
+            )
+        }
     }
 
     var primaryId: String?
