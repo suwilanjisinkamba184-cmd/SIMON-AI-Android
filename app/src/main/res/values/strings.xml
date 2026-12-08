@@ -129,7 +129,7 @@
     <string name="model_role_online">ONLINE PRIMARY</string>
     <string name="model_role_local">LOCAL NETWORK</string>
     <string name="model_pair_ready">OpenAI + LM Studio</string>
-    <string name="model_openai_ready">OpenAI connected</string>
+    <string name="model_openai_ready">OpenAI configured</string>
     <string name="model_lmstudio_ready">LM Studio configured</string>
     <string name="no_models">No models yet</string>
     <string name="no_models_hint">Add Claude, OpenAI, or a model running on your own computer with LM Studio or Ollama.</string>
