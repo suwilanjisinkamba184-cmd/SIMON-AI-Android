@@ -38,7 +38,7 @@
 - Accessibility automation must be transparent, permission-gated and limited to user-authorised actions.
 - Do not promise unrestricted access to every app or bypass app security, device lock or platform policy.
 
-## Call Assistant (foundation present; full AI conversation not yet implemented)
+## Call Assistant (call-control foundation present; unattended answering disabled)
 - Ask the owner whether SIMON should answer each incoming call whenever the owner is available to respond.
 - If the owner has explicitly enabled unattended answering, SIMON may answer after a configurable no-response timeout when the owner is asleep, busy or unavailable, subject to the owner's configured schedule/contact rules.
 - SIMON must disclose that it is an AI assistant and must never impersonate the owner.
@@ -47,7 +47,7 @@
 - Provide a reliable way to return to an ongoing call and handle waiting/multiple calls.
 - No call recording by default. Any later recording feature requires explicit consent and applicable legal review.
 - Android Telecom, RoleManager ROLE_DIALER, InCallService, audio routing, ringtone handling and OEM/carrier constraints require implementation and physical-device testing. Public Android APIs do not guarantee generated speech can be injected into every cellular-call uplink.
-- Current PR contains a call-management foundation and configurable auto-answer controls; it is not yet a verified full conversational AI call assistant.
+- Current PR contains call management, manual answer/reject/end controls, an ongoing-call return notification and speaker routing. Automatic answering is deliberately disabled until AI disclosure and a supported caller-audio conversation are implemented. The app is not yet a verified full conversational AI call assistant.
 
 ## UI/UX direction
 - Premium dark visual identity: near-black surfaces, metallic gold #C5A45A, silver #BFC3C7, white and restrained grey.
