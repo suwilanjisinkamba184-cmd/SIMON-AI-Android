@@ -111,8 +111,13 @@ class HomeFragment : Fragment() {
 
         ui.crashCard.visibility = if (CrashReporter.pending(ctx) != null) View.VISIBLE else View.GONE
 
-        val primary = settings.primary()
-        ui.modelPill.text = primary?.name ?: getString(R.string.add_a_model)
+        val configuredProviders = settings.profiles().map { it.providerId }.toSet()
+        ui.modelPill.text = when {
+            "openai" in configuredProviders && "lmstudio" in configuredProviders -> getString(R.string.model_pair_ready)
+            "openai" in configuredProviders -> getString(R.string.model_openai_ready)
+            "lmstudio" in configuredProviders -> getString(R.string.model_lmstudio_ready)
+            else -> getString(R.string.add_a_model)
+        }
 
         val missing = Setup.remaining(ctx).filter { it.required }.map { getString(it.title).lowercase() } +
             (if (primary == null) listOf(getString(R.string.setup_needs_model)) else emptyList())
