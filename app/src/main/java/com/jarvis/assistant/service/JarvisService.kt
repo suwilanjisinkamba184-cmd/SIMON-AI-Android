@@ -506,8 +506,13 @@ class JarvisService : Service() {
         earlier: List<Pair<String, String>>,
         id: Int
     ): AgentResult {
-        // Which models, in which order, depends on the mode (auto / online / offline) and on what is reachable right now.
-        val models = aiRouter.plan(task, TaskKind.CHAT)
+        // Which models, in which order, depends on reachability. A routing failure is a task error, not a service crash.
+        val models = try {
+            aiRouter.plan(task, TaskKind.CHAT)
+        } catch (e: Exception) {
+            Log.e(TAG, "could not prepare chat model routes", e)
+            return AgentResult(false, "SIMON couldn't prepare an AI connection. Check the model settings and try again.")
+        }
         if (models.isEmpty()) {
             return AgentResult(
                 false,
@@ -531,12 +536,19 @@ class JarvisService : Service() {
                 continue
             }
 
-            // For the on-phone model this checks that the server answers and starts it through Termux if it does not.
-            val usable = aiRouter.ready(profile, hasAlternative = index < models.lastIndex) { text ->
-                main.post { if (!isStale(id) && !destroyed) update(text) }
+            // Readiness checks can fail too (for example, a local runtime or network exception).
+            val usable = try {
+                aiRouter.ready(profile, hasAlternative = index < models.lastIndex) { text ->
+                    main.post { if (!isStale(id) && !destroyed) update(text) }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "model readiness failed for ${profile.name}", e)
+                note(describeModelFailure(profile.name, e))
+                false
             }
             if (!usable) {
-                note(if (Endpoints.isLoopback(profile.baseUrl)) aiRouter.localFailureHint() else "${profile.name} isn't reachable")
+                note(if (Endpoints.isLoopback(profile.baseUrl)) aiRouter.localFailureHint()
+                    else "${profile.name} isn't reachable. Check the server address and network.")
                 continue
             }
 
@@ -587,7 +599,7 @@ class JarvisService : Service() {
                 dropStreamer()
 
                 note(turn.stopNote ?: "${profile.name} returned an empty reply")
-            } catch (e: Throwable) {
+            } catch (e: Exception) {
                 history.step(id, "The model request failed.")
                 if (isStale(id)) {
                     return AgentResult(false, "Okay, I stopped.")
@@ -596,13 +608,31 @@ class JarvisService : Service() {
                 aiRouter.report(profile, false)
                 Log.e(TAG, "chat failed with ${profile.name}", e)
                 if (e is RateLimited) limitMessage = e.message
-                note(e.message ?: "Connection failed")
+                note(if (e is RateLimited) e.message.orEmpty() else describeModelFailure(profile.name, e))
             }
         }
 
         return AgentResult(
-            false, limitMessage ?: "I couldn't reach any of your AI models. $lastError"
+            false, limitMessage ?: if (lastError.isNotBlank())
+                "I couldn't connect to an available AI model. $lastError"
+            else "I couldn't connect to an available AI model. Check your internet connection or local server."
         )
+    }
+
+    private fun describeModelFailure(name: String, error: Exception): String {
+        val message = error.message.orEmpty()
+        return when {
+            error is java.net.UnknownHostException -> "$name address could not be found. Check the server address and network."
+            error is java.net.ConnectException || message.contains("failed to connect", true) ->
+                "$name is not reachable. Check that the server is running and your phone is on the same Wi-Fi network."
+            error is java.net.SocketTimeoutException || message.contains("timeout", true) ->
+                "$name took too long to respond. Try again or use a smaller model."
+            message.contains("HTTP 401") || message.contains("HTTP 403") ->
+                "$name rejected the API key. Check the key and access settings."
+            message.contains("HTTP 404") ->
+                "$name could not find that model or API endpoint. Check the model ID and server URL."
+            else -> "$name: ${message.take(180).ifBlank { error.javaClass.simpleName }}"
+        }
     }
 
     /**
