@@ -137,10 +137,23 @@ class ModelEditActivity : AppCompatActivity() {
                     ui.testResult.text = getString(R.string.test_ok, profile.name, it.take(60))
                 }.onFailure {
                     ui.testResult.setTextColor(color(R.color.danger))
-                    ui.testResult.text = "✗ ${it.message?.take(300) ?: it.javaClass.simpleName}"
+                    ui.testResult.text = "✗ ${connectionError(profile, it)}"
                 }
             }
         }.start()
+    }
+
+    private fun connectionError(profile: ModelProfile, error: Throwable): String {
+        val message = error.message.orEmpty()
+        return when {
+            error is java.net.UnknownHostException ->
+                "${profile.name} address not found. Check the server IP and network."
+            error is java.net.ConnectException || message.contains("failed to connect", true) ->
+                "${profile.name} is not reachable. Make sure the server is running and your phone is on the same Wi-Fi."
+            error is java.net.SocketTimeoutException || message.contains("timeout", true) ->
+                "${profile.name} took too long to respond. Try again or use a smaller model."
+            else -> message.take(300).ifBlank { error.javaClass.simpleName }
+        }
     }
 
     private fun save() {
