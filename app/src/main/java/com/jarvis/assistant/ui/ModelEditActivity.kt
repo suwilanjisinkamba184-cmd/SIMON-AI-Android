@@ -31,6 +31,9 @@ class ModelEditActivity : AppCompatActivity() {
         ui.root.padForSystemBars()
         settings = Settings(this)
         existing = intent.getStringExtra(EXTRA_ID)?.let { id -> settings.profiles().firstOrNull { it.id == id } }
+        if (existing == null) {
+            preset = PROVIDERS.firstOrNull { it.id == intent.getStringExtra(EXTRA_PROVIDER_ID) } ?: PROVIDERS.first()
+        }
 
         ui.pageTitle.text = getString(if (existing == null) R.string.add_model else R.string.edit_model)
         ui.delete.visibility = if (existing == null) View.GONE else View.VISIBLE
@@ -161,6 +164,7 @@ class ModelEditActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_ID = "id"
+        const val EXTRA_PROVIDER_ID = "provider_id"
         private val EFFORTS = mapOf(
             "low" to R.string.effort_low, "medium" to R.string.effort_medium, "high" to R.string.effort_high,
             "xhigh" to R.string.effort_xhigh, "max" to R.string.effort_max,
