@@ -33,6 +33,14 @@ Personality: composed, intelligent, professional, observant, concise, naturally 
 - Queue permitted tasks when offline and resume them when connectivity returns. Ask again before sensitive external actions.
 - Drafting and sending are separate actions. Confirm before sending messages, publishing, purchases, deleting data, placing calls or sharing private information.
 
+### Two-provider AI configuration
+- The owner-facing model setup is limited to OpenAI and LM Studio.
+- OpenAI is preferred when internet access is available; LM Studio is used on the trusted local network and as the configured fallback.
+- Provider selection is automatic and should not require per-chat model switching.
+- LM Studio runs on a separate computer/server and is not the same as a fully offline on-phone LLM. It is reachable without internet only while the phone can still reach that computer over the local network.
+- Keep the embedded phone LLM disabled by default on 2–4 GB devices; do not download or load a third large model automatically.
+- Use HTTPS for cloud connections and allow HTTP only for validated private LAN/loopback endpoints.
+
 ## 4. Intelligent Call Assistant
 
 ### Owner-present call handling
