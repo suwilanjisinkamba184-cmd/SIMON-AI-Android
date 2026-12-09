@@ -169,6 +169,12 @@ object AssistantSection {
         else -> "Start local model"
     }
 
+    private fun modeHintFor(mode: AiMode) = when (mode) {
+        AiMode.AUTO -> R.string.mode_auto_hint
+        AiMode.ONLINE -> R.string.mode_online_hint
+        AiMode.OFFLINE -> R.string.mode_offline_hint
+    }
+
     private fun langText(lang: String) =
         if (lang == "hi") R.string.lang_hi_hint else R.string.lang_en_hint
 }
