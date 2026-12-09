@@ -26,6 +26,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import java.util.Locale
+import java.io.File
 
 /**
  * Owner-controlled review of audio/video media on the device.
@@ -117,6 +118,11 @@ class StorageManagerActivity : AppCompatActivity() {
         val used = (total - free).coerceAtLeast(0L)
         addText("Internal storage used: ${Formatter.formatFileSize(this, used)} of ${Formatter.formatFileSize(this, total)}")
         addText("Available: ${Formatter.formatFileSize(this, free)}")
+        val privateDataBytes = directorySize(filesDir)
+        val cacheBytes = directorySize(cacheDir)
+        addText("SIMON private app data: ${Formatter.formatFileSize(this, privateDataBytes)}", 16f, true)
+        addText("Downloaded offline AI and voice models, encrypted speaker profiles and saved assistant data are kept in SIMON's private internal storage.")
+        addText("Temporary cache: ${Formatter.formatFileSize(this, cacheBytes)}")
         if (total > 0 && free.toDouble() / total.toDouble() < 0.10) {
             addText("Storage is running low. Review the recordings below before removing anything.", 14f, true)
         } else {
@@ -272,6 +278,9 @@ class StorageManagerActivity : AppCompatActivity() {
             topMargin = dp(8)
         })
     }
+
+    private fun directorySize(directory: File): Long =
+        directory.walkTopDown().filter { it.isFile }.sumOf { file -> file.length().coerceAtLeast(0L) }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 }
