@@ -244,4 +244,11 @@
     <string name="steps_load_failed">दर्ज कदम लोड नहीं हो सके।</string>
     <string name="no_steps">इस काम के लिए कोई कदम दर्ज नहीं हुआ।</string>
     <string name="step_of">कदम %1$d / %2$d\n\n%3$s</string>
+
+    <string name="model_role_online">ऑनलाइन प्राथमिक</string>
+    <string name="model_role_local">स्थानीय नेटवर्क</string>
+    <string name="model_pair_ready">OpenAI + LM Studio</string>
+    <string name="model_openai_ready">OpenAI कॉन्फ़िगर है</string>
+    <string name="model_lmstudio_ready">LM Studio कॉन्फ़िगर है</string>
+    <string name="add_connection_named">%1$s जोड़ें</string>
 </resources>
