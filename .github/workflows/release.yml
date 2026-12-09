@@ -16,11 +16,11 @@ jobs:
     steps:
       - name: Require release signing
         env:
-          HAVE_KEYSTORE: ${{ secrets.KEYSTORE_BASE64 != '' }}
-          HAVE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD != '' }}
-          HAVE_ALIAS: ${{ secrets.KEY_ALIAS != '' }}
-          HAVE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD != '' }}
-          SIGNER_SHA256: ${{ vars.RELEASE_SIGNER_SHA256 }}
+          HAVE_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+          HAVE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD != '' }}
+          HAVE_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS != '' }}
+          HAVE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD != '' }}
+          SIGNER_SHA256: 6bfa59139e569475fd1843a59216f50cc5bb407df5cf48b8007cc96073adaffa
         run: |
           [[ "$HAVE_KEYSTORE" == true && "$HAVE_PASSWORD" == true && "$HAVE_ALIAS" == true && "$HAVE_KEY_PASSWORD" == true ]]
           [[ "$SIGNER_SHA256" =~ ^[[:xdigit:]]{64}$ ]]
@@ -44,8 +44,13 @@ jobs:
       - name: Build on-device model runtimes
         id: llama-build
         if: steps.llama-cache.outputs.cache-hit != 'true'
-        continue-on-error: true
         run: bash scripts/build-llama-android.sh
+
+      - name: Require all on-device runtimes
+        run: |
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            test -s "app/src/main/jniLibs/$abi/libllama_server.so" || { echo "Missing llama-server runtime for $abi" >&2; exit 1; }
+          done
 
       - name: Cache completed native builds
         if: steps.llama-build.outcome == 'success'
@@ -59,10 +64,10 @@ jobs:
 
       - name: Build signed release APK
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          JARVIS_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          JARVIS_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          JARVIS_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          JARVIS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          JARVIS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          JARVIS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           JARVIS_KEYSTORE="$RUNNER_TEMP/release.jks" ./gradlew assembleRelease
@@ -74,7 +79,8 @@ jobs:
 
       - name: Verify every public APK
         env:
-          SIGNER_SHA256: ${{ vars.RELEASE_SIGNER_SHA256 }}
+          # Match the HTE Universe production signing certificate; never accept an arbitrary signer.
+          SIGNER_SHA256: 6bfa59139e569475fd1843a59216f50cc5bb407df5cf48b8007cc96073adaffa
         run: |
           build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
           for apk in SIMON-"${GITHUB_REF_NAME}"*.apk; do

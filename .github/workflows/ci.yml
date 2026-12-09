@@ -18,6 +18,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+
+  release-signing-preflight:
+    # Validate secrets only from trusted default-branch pushes, never from PR-controlled workflow code.
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Verify HTE-compatible release signing credentials
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          EXPECTED_SIGNER_SHA256: 6bfa59139e569475fd1843a59216f50cc5bb407df5cf48b8007cc96073adaffa
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64"
+          test -n "$STORE_PASSWORD"
+          test -n "$KEY_ALIAS"
+          test -n "$KEY_PASSWORD"
+          KEYSTORE="$RUNNER_TEMP/simon-release.jks"
+          trap 'rm -f "$KEYSTORE"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          test -s "$KEYSTORE"
+          CERT_INFO="$(keytool -list -v -keystore "$KEYSTORE" -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS" 2>/dev/null)"
+          ACTUAL_SIGNER_SHA256="$(printf '%s\n' "$CERT_INFO" | awk -F': ' '/SHA256:/{print $2; exit}' | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          test "$ACTUAL_SIGNER_SHA256" = "$EXPECTED_SIGNER_SHA256"
+          echo "PASS: SIMON release keystore matches the pinned HTE production signing certificate."
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -47,8 +80,13 @@ jobs:
       - name: Build on-device model runtimes
         id: llama-build
         if: steps.llama-cache.outputs.cache-hit != 'true'
-        continue-on-error: true
         run: bash scripts/build-llama-android.sh
+
+      - name: Require all on-device runtimes
+        run: |
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            test -s "app/src/main/jniLibs/$abi/libllama_server.so" || { echo "Missing llama-server runtime for $abi" >&2; exit 1; }
+          done
 
       - name: Cache completed native builds
         if: steps.llama-build.outcome == 'success'

@@ -13,10 +13,10 @@ Personality: composed, intelligent, professional, observant, concise, naturally 
 
 ## 2. Voice identity and conversation
 
-- **Approved primary voice: Kokoro Lewis**, British male voice, calm, deep, clear, measured and conversational with a JARVIS-like delivery.
+- **Required primary voice: a natural African male English voice**, as selected by the owner. The current Kokoro presets are British/American and do not satisfy this requirement; Kokoro Lewis/George must not be marked as completion or silently substituted.
 - The selected voice identity must remain available in both online and offline operation. Prefer local Kokoro synthesis for spoken responses even when online AI or internet services are being used.
-- If an online speech provider is explicitly enabled, it must use a verified compatible voice profile; never silently switch to a different voice. If an equivalent profile is unavailable, keep using Kokoro Lewis locally.
-- Kokoro via sherpa-onnx is the local speech engine. Do not use Android or Google system TextToSpeech as a primary engine or fallback.
+- If an online speech provider is explicitly enabled, it must use a verified compatible African male English voice profile; never silently switch identity. If an equivalent profile is unavailable, keep using the approved local African voice.
+- Use a verified offline speech engine/model that actually supports the selected African male English voice. Kokoro is acceptable only if the required voice pack is supplied and validated. Do not use Android or Google system TextToSpeech as a primary engine or fallback.
 - Wake phrase: **“Wake up Simon.”**
 - Local wake-word detection, speech recognition and speech output should work offline where supported.
 - Support interruption/barge-in, follow-up questions, natural turn-taking, clear listening/speaking states and noise handling (echo cancellation, noise suppression and automatic microphone gain where device hardware supports them).
@@ -92,7 +92,7 @@ Personality: composed, intelligent, professional, observant, concise, naturally 
 
 - Add an opt-in Visual Assistance mode designed especially for blind and visually impaired users.
 - With the camera active, describe the visible scene, common objects, signs, labels and nearby points of interest.
-- Read printed text and documents using OCR and speak the result using Kokoro Lewis.
+- Read printed text and documents using OCR and speak the result using the approved offline African male English voice.
 - Support object identification, colour/shape descriptions and user-requested visual explanations.
 - Explore obstacle and doorway descriptions, but clearly communicate uncertainty and avoid claiming safety-critical obstacle detection unless validated.
 - Provide voice-first operation, large accessible controls, screen-reader compatibility, haptic feedback and simple spoken guidance.
@@ -183,12 +183,12 @@ Personality: composed, intelligent, professional, observant, concise, naturally 
 ### Phase 0 — Stabilise current application
 - Resolve the failing CI test and all valid high-priority review findings.
 - Verify unit tests, lint, debug build, CodeQL and release build where signing is available.
-- Correct current voice routing and preserve Lewis identity.
+- Integrate and verify the owner's selected African male English voice; remove incorrect Lewis identity claims.
 - Complete call-management foundations and accurate UI/status wording.
 - Test on physical Android 10+ devices, including a low-memory device.
 
 ### Phase 1 — Core assistant
-- Reliable wake phrase, local ASR/TTS, Lewis voice online/offline, interruption, task routing, local memory and routines.
+- Reliable wake phrase, local ASR/TTS, the approved African male English voice online/offline, interruption, task routing, local memory and routines.
 - Background service, battery controls, diagnostics and privacy controls.
 
 ### Phase 2 — Call Assistant

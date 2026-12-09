@@ -66,6 +66,11 @@ class CallAssistantSettingsActivity : AppCompatActivity() {
             setOnClickListener { requestDialerRole() }
         }, match())
 
+        root.addView(MaterialButton(this).apply {
+            text = "Schedule a call"
+            setOnClickListener { startActivity(Intent(this@CallAssistantSettingsActivity, ScheduledCallsActivity::class.java)) }
+        }, match())
+
         autoAnswer = MaterialSwitch(this).apply {
             text = "Auto-answer (not available yet)"
             setTextColor(getColor(R.color.text))
