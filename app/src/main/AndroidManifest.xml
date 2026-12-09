@@ -8,6 +8,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- Lets the owner exempt SIMON from battery optimisation when desired. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- Online / offline / automatic AI routing needs to know whether the internet works -->
@@ -52,6 +53,7 @@
         android:theme="@style/Theme.Jarvis">
 
         <activity android:name=".storage.StorageManagerActivity" android:exported="false" />
+        <activity android:name=".call.ScheduledCallsActivity" android:exported="false" />
         <activity android:name=".voice.SpeakerIdentityActivity" android:exported="false" />
 
         <activity
@@ -124,6 +126,8 @@
             android:name=".ui.ModelEditActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <receiver android:name=".call.ScheduledCallReceiver" android:exported="false" />
 
         <service
             android:name=".call.SimonInCallService"
