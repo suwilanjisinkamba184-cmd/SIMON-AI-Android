@@ -47,8 +47,13 @@ jobs:
       - name: Build on-device model runtimes
         id: llama-build
         if: steps.llama-cache.outputs.cache-hit != 'true'
-        continue-on-error: true
         run: bash scripts/build-llama-android.sh
+
+      - name: Require all on-device runtimes
+        run: |
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            test -s "app/src/main/jniLibs/$abi/libllama_server.so" || { echo "Missing llama-server runtime for $abi" >&2; exit 1; }
+          done
 
       - name: Cache completed native builds
         if: steps.llama-build.outcome == 'success'
