@@ -96,7 +96,7 @@ class AppFlowTest {
             }
         }
         val local = settings.profiles().first { it.providerId == "lmstudio" }
-        assertEquals("https://192.168.1.50:1234/v1", local.baseUrl)
+        assertEquals("http://192.168.1.50:1234/v1", local.baseUrl)
         // Provider priority is automatic; OpenAI remains first and LM Studio is the fallback.
         assertEquals(openAi.id, settings.primaryId)
         assertEquals(listOf(openAi.id, local.id), settings.modelsInOrder().map { it.id })
