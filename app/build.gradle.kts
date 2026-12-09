@@ -65,6 +65,11 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
+            // Robolectric fetches instrumented Android SDK jars at test runtime. Use the
+            // canonical Maven Central hostname rather than repo1.maven.org, which is
+            // unreachable from some CI runners.
+            it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+            it.systemProperty("robolectric.dependency.repo.id", "mavenCentral")
             it.maxHeapSize = "3g"
             if (project.hasProperty("real")) {
                 // ./gradlew testDebugUnitTest -Preal : run the app's voice code on the real sherpa-onnx
