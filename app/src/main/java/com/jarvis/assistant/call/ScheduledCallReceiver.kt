@@ -1,5 +1,6 @@
 package com.jarvis.assistant.call
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -7,8 +8,10 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationManagerCompat
 import com.jarvis.assistant.R
 
@@ -49,7 +52,19 @@ class ScheduledCallReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
             .setContentIntent(openDialler)
             .build()
-        runCatching { NotificationManagerCompat.from(context).notify(id.hashCode(), notification) }
+        val notificationPermissionGranted = Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (notificationPermissionGranted) {
+            try {
+                NotificationManagerCompat.from(context).notify(id.hashCode(), notification)
+            } catch (_: SecurityException) {
+                store.retryDelivery(scheduled)
+                return
+            }
+        } else {
+            store.retryDelivery(scheduled)
+            return
+        }
         store.remove(id)
     }
 
