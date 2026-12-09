@@ -1,0 +1,51 @@
+package com.jarvis.assistant.call
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import com.jarvis.assistant.R
+
+/** Delivers a reminder only; the owner must tap Call to open the dialler. */
+class ScheduledCallReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != CallScheduleStore.ACTION_FIRE) return
+        val id = intent.getStringExtra(CallScheduleStore.EXTRA_ID) ?: return
+        val number = intent.getStringExtra(CallScheduleStore.EXTRA_NUMBER) ?: return
+        val name = intent.getStringExtra(CallScheduleStore.EXTRA_NAME).orEmpty()
+        val note = intent.getStringExtra(CallScheduleStore.EXTRA_NOTE).orEmpty()
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL, "Scheduled calls", NotificationManager.IMPORTANCE_HIGH)
+            )
+        }
+        val dial = Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))
+        val openDialler = PendingIntent.getActivity(
+            context, id.hashCode(), dial,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val title = if (name.isBlank()) "Scheduled call" else "Call $name"
+        val body = listOf("Your call reminder is due.", note).filter { it.isNotBlank() }.joinToString(" ")
+        val notification = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText("$body SIMON will not place the call without your action."))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setAutoCancel(true)
+            .setContentIntent(openDialler)
+            .addAction(0, "Open dialler", openDialler)
+            .build()
+        runCatching { NotificationManagerCompat.from(context).notify(id.hashCode(), notification) }
+        CallScheduleStore(context).remove(id)
+    }
+
+    companion object { private const val CHANNEL = "simon_scheduled_calls" }
+}
