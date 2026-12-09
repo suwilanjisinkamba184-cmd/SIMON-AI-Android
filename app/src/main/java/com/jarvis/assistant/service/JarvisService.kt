@@ -195,7 +195,7 @@ class JarvisService : Service() {
         settings = Settings(this)
         speaker = Speaker(this)
         voice = VoiceInput(this) { onWakeWord() }
-        voice.customWakePhrase = settings.customWakePhrase
+        voice.customWakePhrase = settings.wakePromptPhrase
         voice.onMicProblem = { problem, _ -> onMicProblem(problem) }
         runCatching { setupRuntime() }.onFailure { Log.w(TAG, "runtime setup skipped", it) }
         google = CommandListener(this)
@@ -240,7 +240,7 @@ class JarvisService : Service() {
             }
             ACTION_RUN -> intent.getStringExtra(EXTRA_TASK)?.let { runTask(it) }
             ACTION_WAKE_SETTINGS -> {
-                voice.customWakePhrase = settings.customWakePhrase
+                voice.customWakePhrase = settings.wakePromptPhrase
                 if (state == State.IDLE && voice.hasWakeWord && settings.wakeWordEnabled) {
                     update("Say \"${settings.wakePromptPhrase}\"")
                 }

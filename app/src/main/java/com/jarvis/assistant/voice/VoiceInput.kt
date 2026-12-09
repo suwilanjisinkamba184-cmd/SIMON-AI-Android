@@ -76,7 +76,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
     @Volatile var level = 0f
         private set
 
-    @Volatile var customWakePhrase = ""
+    @Volatile var customWakePhrase = WakePhrase.DEFAULT
     private var capturedPhrase = ""
 
     @Volatile var wakeEnabled = true
@@ -164,7 +164,8 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
             if (spotter == null && WakeModel.isInstalled(context)) {
                 try {
                     val dir = WakeModel.dir(context)
-                    File(dir, "jarvis_keywords.txt").writeText(WakeModel.KEYWORDS)
+                    val keywordFile = File(dir, "simon_keywords.txt")
+                    keywordFile.writeText(WakePhrase.keyword(context, WakePhrase.DEFAULT))
                     spotter = KeywordSpotter(
                         config = KeywordSpotterConfig(
                             featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
@@ -177,7 +178,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
                                 tokens = File(dir, "tokens.txt").absolutePath,
                                 numThreads = 1,
                             ),
-                            keywordsFile = File(dir, "jarvis_keywords.txt").absolutePath,
+                            keywordsFile = keywordFile.absolutePath,
                             keywordsScore = 2.0f,
                             keywordsThreshold = 0.1f,
                         ),
