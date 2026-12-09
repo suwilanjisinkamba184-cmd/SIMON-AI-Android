@@ -192,7 +192,7 @@ class CloudVoiceTest {
         server.enqueue(MockResponse().setResponseCode(500))
         val settings = Settings(ctx)
         settings.voiceEngine = "custom"
-        settings.saveCloudVoice(CloudVoiceConfig("custom", "", "tts-1", "alloy", server.url("/v1").toString()))
+        settings.saveCloudVoice(CloudVoiceConfig("custom", "", "tts-1", "alloy", "http://voice.example/v1"))
         var done = false
         val existingSystemTts = org.robolectric.shadows.ShadowTextToSpeech.getLastTextToSpeechInstance()
         val speaker = Speaker(ctx)
