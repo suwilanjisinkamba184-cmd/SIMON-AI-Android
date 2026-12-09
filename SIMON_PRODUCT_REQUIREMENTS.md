@@ -10,10 +10,10 @@
 ## Voice and speech
 - Wake phrase: "Wake up Simon".
 - Local speech recognition and wake-word detection should work offline where supported.
-- Selected voice: Kokoro Lewis, a British male voice, is the approved primary SIMON voice. Keep this voice profile available in both online and offline operation. Prefer local Kokoro synthesis even when online services are used for reasoning or network tasks, so connectivity does not silently change the spoken identity.
-- Kokoro via sherpa-onnx is the primary local speech engine. Do not use Android/Google system TextToSpeech as a primary engine or fallback.
-- Optional non-Google cloud speech may be used only when explicitly configured and only when a compatible voice profile preserves the selected identity; never switch voices silently. If a matching cloud voice is unavailable, continue using local Kokoro.
-- If Kokoro is unavailable or fails, surface a clear error; do not silently switch to system TTS.
+- Selected voice: a natural African male English voice, selected by the owner, is the required primary SIMON voice. The current Kokoro presets are British/American and do not satisfy this requirement. Do not treat Kokoro Lewis or George as approved and do not silently substitute them. Keep the approved voice available offline even when online services are used for reasoning or network tasks.
+- Use a verified offline TTS engine/model that actually contains the selected African male English voice. Kokoro via sherpa-onnx is acceptable only if that exact voice pack is supplied and validated. Do not use Android/Google system TextToSpeech as a primary engine or fallback.
+- Optional non-Google cloud speech may be used only when explicitly configured and only when a verified African male English voice profile preserves the selected identity; never switch voices silently. If a matching cloud voice is unavailable, continue using the approved local African voice.
+- If the approved offline African voice pack is missing or fails, surface a clear readiness error; do not silently switch to a British/American preset or system TTS.
 - Support barge-in/interruption and short follow-up conversations.
 - Voice recognition should use available echo cancellation, noise suppression and microphone gain controls where supported by the device. Measure performance in real environments; do not promise perfect recognition in all noise.
 
