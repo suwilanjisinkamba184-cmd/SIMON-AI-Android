@@ -26,9 +26,16 @@ object AssistantSection {
 
         val modeChips = view.findViewById<ChipGroup>(R.id.aiModeChips)
         val modeHint = view.findViewById<TextView>(R.id.aiModeHint)
-        settings.aiMode = AiMode.AUTO
-        modeChips.visibility = View.GONE
-        modeHint.setText(R.string.mode_auto_hint)
+        modeChips.addChoice(context.getString(R.string.mode_auto), AiMode.AUTO.name.lowercase())
+        modeChips.addChoice(context.getString(R.string.mode_online), AiMode.ONLINE.name.lowercase())
+        modeChips.addChoice(context.getString(R.string.mode_offline), AiMode.OFFLINE.name.lowercase())
+        modeChips.select(settings.aiMode.name.lowercase())
+        modeHint.setText(modeHintFor(settings.aiMode))
+        modeChips.setOnCheckedStateChangeListener { _, _ ->
+            val selected = modeChips.selectedTag ?: AiMode.AUTO.name.lowercase()
+            settings.aiMode = AiMode.parse(selected)
+            modeHint.setText(modeHintFor(settings.aiMode))
+        }
 
         val langChips = view.findViewById<ChipGroup>(R.id.speechLangChips)
         val langHint = view.findViewById<TextView>(R.id.speechLangHint)
