@@ -110,19 +110,19 @@ class SettingsFragment : Fragment() {
 
         val content = ui.scroll.getChildAt(0) as? ViewGroup
         content?.addView(MaterialButton(requireContext()).apply {
-            text = "Call Assistant settings"
+            setText(R.string.call_assistant_settings)
             setOnClickListener {
                 startActivity(Intent(requireContext(), CallAssistantSettingsActivity::class.java))
             }
         }, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         content?.addView(MaterialButton(requireContext()).apply {
-            text = "Storage Manager · Review recordings"
+            setText(R.string.storage_manager_review)
             setOnClickListener {
                 startActivity(Intent(requireContext(), com.jarvis.assistant.storage.StorageManagerActivity::class.java))
             }
         }, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         content?.addView(MaterialButton(requireContext()).apply {
-            text = "Voice Identity · Register speakers"
+            setText(R.string.voice_identity_register)
             setOnClickListener {
                 startActivity(Intent(requireContext(), com.jarvis.assistant.voice.SpeakerIdentityActivity::class.java))
             }
