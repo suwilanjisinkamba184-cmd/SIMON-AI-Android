@@ -78,19 +78,19 @@ class PrivacyBoundaryTest {
     }
 
     @Test fun offlineExcludesAllSavedServersEvenOnLoopback() {
-        for (url in listOf("https://localhost/v1", "https://192.168.1.6/v1", "https://model.example/v1")) {
-            settings.saveProfile(ModelProfile(name = url, providerId = "custom", baseUrl = url, apiKey = "", model = "test"))
-        }
         settings.aiMode = AiMode.OFFLINE
         val router = AiRouter(app, settings, LocalServerManager(app, settings), { memory })
-        for (kind in TaskKind.entries) assertTrue(router.plan("hello", kind).isEmpty())
+        for (url in listOf("https://localhost/v1", "https://192.168.1.6/v1", "https://model.example/v1")) {
+            settings.saveProfile(ModelProfile(name = url, providerId = "openai", baseUrl = url, apiKey = "dummy", model = "test"))
+            for (kind in TaskKind.entries) assertTrue(router.plan("hello", kind).isEmpty())
+        }
     }
 
     @Test fun savedCredentialsRequireMatchingProviderAndOrigin() {
-        val profile = ModelProfile(name = "Mine", providerId = "custom", baseUrl = "https://one.example/v1", apiKey = "dummy", model = "m")
+        val profile = ModelProfile(name = "Mine", providerId = "openai", baseUrl = "https://api.openai.com/v1", apiKey = "dummy", model = "gpt-5")
         assertEquals("dummy", ModelProfile.fromJson(profile.toJson()).toConfig().apiKey)
         assertEquals("", ModelProfile.fromJson(profile.toJson().put("base", "https://two.example/v1")).toConfig().apiKey)
-        assertEquals("", ModelProfile.fromJson(profile.toJson().put("provider", "openai")).toConfig().apiKey)
+        assertEquals("", ModelProfile.fromJson(profile.toJson().put("provider", "lmstudio")).toConfig().apiKey)
         assertEquals("", ModelProfile.fromJson(profile.toJson().also { it.remove("keyOrigin") }).toConfig().apiKey)
     }
 
