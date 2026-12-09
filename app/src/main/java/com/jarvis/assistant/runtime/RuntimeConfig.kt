@@ -22,7 +22,7 @@ object RuntimeConfig {
     }
 
     /** Keep the KV cache smaller on 4 GB-class phones so the assistant leaves room for Android and other apps. */
-    fun contextFor(totalRamMb: Long): Int = if (totalRamMb in 1..6144) 2048 else 4096
+    fun contextFor(totalRamMb: Long): Int = if (totalRamMb in 1L..6144L) 2048 else 4096
 
     /**
      * The listener is a filesystem socket inside the application's private directory.
