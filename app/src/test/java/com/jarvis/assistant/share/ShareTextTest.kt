@@ -88,7 +88,7 @@ class ShareTextTest {
     @Test fun summariesAndDraftsUseOnlyThePassageAndRejectToolResponses() {
         for (action in TextAction.entries) {
             val seen = mutableListOf<String>()
-            val job = SharedTextRequest(gate(profile, profile.copy(id = "second", name = "Second model")), { true }) { _, prompt ->
+            val job = SharedTextRequest(gate(profile, profile.copy(id = "second", name = "Second model", providerId = "openai")), { true }) { _, prompt ->
                 assertTrue(prompt.contains(action.prompt))
                 object : ChatSession {
                     override fun seedHistory(exchanges: List<Pair<String, String>>) = error("Unexpected history")
