@@ -44,12 +44,20 @@ object Kokoro {
     ) + com.jarvis.assistant.persona.Persona.ALL_GREETINGS + com.jarvis.assistant.persona.Persona.ACKNOWLEDGEMENTS
 
     fun modelDir(context: Context) = File(context.filesDir, "kokoro")
-    fun isInstalled(context: Context) =
-        File(modelDir(context), "voices.bin").exists() && File(modelDir(context), "model.int8.onnx").exists()
+    fun isInstalled(context: Context) = ModelDownloader.hasKokoroFiles(modelDir(context))
 
     // Speech is made on one thread and played on another, so the next piece is made while this one plays.
-    private val worker = Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "kokoro").apply { priority = Thread.MAX_PRIORITY } }
-    private val player = Executors.newSingleThreadExecutor { r -> Thread(r, "kokoro-player").apply { priority = Thread.MAX_PRIORITY } }
+    // Do not run neural inference at MAX_PRIORITY: on 2–4 GB phones that can starve the UI
+    // and make speech appear to freeze. Keep playback on Android's audio thread priority.
+    private val worker = Executors.newSingleThreadScheduledExecutor { r ->
+        Thread(r, "kokoro").apply { priority = Thread.NORM_PRIORITY }
+    }
+    private val player = Executors.newSingleThreadExecutor { r ->
+        Thread({
+            runCatching { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO) }
+            r.run()
+        }, "kokoro-player").apply { priority = Thread.NORM_PRIORITY }
+    }
     private val speed = VoiceSpeed()
 
     /** The first piece of an utterance is short, so Jarvis starts talking sooner. */

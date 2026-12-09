@@ -31,7 +31,7 @@ import com.jarvis.assistant.voice.ModelDownloader
 import com.jarvis.assistant.voice.SpeechModel
 import com.jarvis.assistant.voice.WakeModel
 
-/** The things Jarvis needs before it can work, shared by onboarding, home and settings. */
+/** The things SIMON needs before it can work, shared by onboarding, home and settings. */
 object Setup {
 
     enum class Item(
@@ -46,7 +46,7 @@ object Setup {
         BACKGROUND(R.drawable.ic_battery, R.string.item_bg_title, R.string.item_bg_sub, R.string.allow, false),
         WAKE_WORD(R.drawable.ic_wave, R.string.item_wake_title, R.string.item_wake_sub, R.string.download, false),
         SPEECH(R.drawable.ic_mic, R.string.item_speech_title, R.string.item_speech_sub, R.string.download, false),
-        VOICE(R.drawable.ic_voice, R.string.item_voice_title, R.string.item_voice_sub, R.string.download, false),
+        VOICE(R.drawable.ic_voice, R.string.item_voice_title, R.string.item_voice_sub, R.string.download, true),
     }
 
     val PERMISSIONS: Array<String> = buildList {
