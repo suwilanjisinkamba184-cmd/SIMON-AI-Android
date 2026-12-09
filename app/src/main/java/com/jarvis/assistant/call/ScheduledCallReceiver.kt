@@ -21,6 +21,13 @@ class ScheduledCallReceiver : BroadcastReceiver() {
         val name = intent.getStringExtra(CallScheduleStore.EXTRA_NAME).orEmpty()
         val note = intent.getStringExtra(CallScheduleStore.EXTRA_NOTE).orEmpty()
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        val store = CallScheduleStore(context)
+        val scheduled = store.all().firstOrNull { it.id == id } ?: return
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+            // Do not silently discard a reminder when Android notification permission is off.
+            store.retryDelivery(scheduled)
+            return
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
                 NotificationChannel(CHANNEL, "Scheduled calls", NotificationManager.IMPORTANCE_HIGH)
@@ -41,10 +48,9 @@ class ScheduledCallReceiver : BroadcastReceiver() {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
             .setContentIntent(openDialler)
-            .addAction(0, "Open dialler", openDialler)
             .build()
         runCatching { NotificationManagerCompat.from(context).notify(id.hashCode(), notification) }
-        CallScheduleStore(context).remove(id)
+        store.remove(id)
     }
 
     companion object { private const val CHANNEL = "simon_scheduled_calls" }
