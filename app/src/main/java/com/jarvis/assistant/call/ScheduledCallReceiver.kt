@@ -19,7 +19,6 @@ class ScheduledCallReceiver : BroadcastReceiver() {
         val id = intent.getStringExtra(CallScheduleStore.EXTRA_ID) ?: return
         val number = intent.getStringExtra(CallScheduleStore.EXTRA_NUMBER) ?: return
         val name = intent.getStringExtra(CallScheduleStore.EXTRA_NAME).orEmpty()
-        val note = intent.getStringExtra(CallScheduleStore.EXTRA_NOTE).orEmpty()
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         val store = CallScheduleStore(context)
         val scheduled = store.all().firstOrNull { it.id == id } ?: return
