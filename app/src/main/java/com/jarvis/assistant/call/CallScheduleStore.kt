@@ -64,13 +64,25 @@ class CallScheduleStore(context: Context) {
     }
 
     fun retryDelivery(item: ScheduledCall, delayMillis: Long = 15 * 60_000L) {
-        schedule(item.copy(atMillis = System.currentTimeMillis() + delayMillis))
+        val retry = item.copy(atMillis = System.currentTimeMillis() + delayMillis)
+        val current = all()
+        if (current.none { it.id == item.id }) return
+        // Persist the retry time as well as the alarm. Otherwise a reboot during the retry
+        // window would restore the original expired timestamp and silently discard the reminder.
+        save(current.map { if (it.id == item.id) retry else it })
+        schedule(retry)
     }
 
     fun rescheduleAll() {
-        all().forEach { item ->
-            if (item.atMillis > System.currentTimeMillis()) schedule(item) else remove(item.id)
+        val now = System.currentTimeMillis()
+        val current = all()
+        // Preserve reminders that expired while the phone was powered off. Deliver them shortly
+        // after boot instead of silently deleting them.
+        val pending = current.map { item ->
+            if (item.atMillis <= now) item.copy(atMillis = now + BOOT_RECOVERY_DELAY_MS) else item
         }
+        if (pending != current) save(pending)
+        pending.forEach(::schedule)
     }
 
     private fun save(items: List<ScheduledCall>) {
@@ -131,5 +143,6 @@ class CallScheduleStore(context: Context) {
         const val EXTRA_NUMBER = "schedule_number"
         const val EXTRA_NAME = "schedule_name"
         const val EXTRA_NOTE = "schedule_note"
+        private const val BOOT_RECOVERY_DELAY_MS = 60_000L
     }
 }
