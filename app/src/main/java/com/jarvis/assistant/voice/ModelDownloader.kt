@@ -96,7 +96,7 @@ object ModelDownloader {
             }
         }
         try {
-            unpack(tmp, target, open, validate)
+            unpack(tmp, target, open, validate, validationMessage)
         } finally {
             tmp.delete()
         }
@@ -109,6 +109,7 @@ object ModelDownloader {
         target: File,
         open: (InputStream) -> ArchiveInputStream<*>,
         validate: ((File) -> Boolean)? = null,
+        validationMessage: String = "The downloaded voice model is incomplete. Please retry the download.",
     ) {
         // Unpack next to the target, then swap in, so a failed unpack never leaves a half-installed model.
         val staging = File(target.parentFile, target.name + ".new").apply { deleteRecursively(); mkdirs() }
