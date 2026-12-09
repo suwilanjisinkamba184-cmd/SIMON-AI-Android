@@ -48,7 +48,12 @@ class CallScheduleStore(context: Context) {
         require(atMillis > System.currentTimeMillis()) { "Choose a future date and time." }
         val item = ScheduledCall(UUID.randomUUID().toString(), number.trim(), contactName.trim(), atMillis, note.trim())
         save(all() + item)
-        schedule(item)
+        try {
+            schedule(item)
+        } catch (error: Exception) {
+            save(all().filterNot { it.id == item.id })
+            throw error
+        }
         return item
     }
 
@@ -56,6 +61,10 @@ class CallScheduleStore(context: Context) {
         val item = all().firstOrNull { it.id == id } ?: return
         cancelAlarm(item.id)
         save(all().filterNot { it.id == id })
+    }
+
+    fun retryDelivery(item: ScheduledCall, delayMillis: Long = 15 * 60_000L) {
+        schedule(item.copy(atMillis = System.currentTimeMillis() + delayMillis))
     }
 
     fun rescheduleAll() {
