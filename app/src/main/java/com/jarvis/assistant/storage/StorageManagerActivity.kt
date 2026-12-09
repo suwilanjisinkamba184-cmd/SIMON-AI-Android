@@ -118,11 +118,19 @@ class StorageManagerActivity : AppCompatActivity() {
         val used = (total - free).coerceAtLeast(0L)
         addText("Internal storage used: ${Formatter.formatFileSize(this, used)} of ${Formatter.formatFileSize(this, total)}")
         addText("Available: ${Formatter.formatFileSize(this, free)}")
-        val privateDataBytes = directorySize(filesDir)
-        val cacheBytes = directorySize(cacheDir)
-        addText("SIMON private app data: ${Formatter.formatFileSize(this, privateDataBytes)}", 16f, true)
+        val privateDataLabel = addText("SIMON private app data: calculating…", 16f, true)
+        val cacheLabel = addText("Temporary cache: calculating…")
         addText("Downloaded offline AI and voice models, encrypted speaker profiles and saved assistant data are kept in SIMON's private internal storage.")
-        addText("Temporary cache: ${Formatter.formatFileSize(this, cacheBytes)}")
+        Thread({
+            val privateDataBytes = directorySize(filesDir)
+            val cacheBytes = directorySize(cacheDir)
+            runOnUiThread {
+                if (!isFinishing && !isDestroyed) {
+                    privateDataLabel.text = "SIMON private app data: ${Formatter.formatFileSize(this, privateDataBytes)}"
+                    cacheLabel.text = "Temporary cache: ${Formatter.formatFileSize(this, cacheBytes)}"
+                }
+            }
+        }, "simon-storage-scan").apply { isDaemon = true; start() }
         if (total > 0 && free.toDouble() / total.toDouble() < 0.10) {
             addText("Storage is running low. Review the recordings below before removing anything.", 14f, true)
         } else {
@@ -260,14 +268,16 @@ class StorageManagerActivity : AppCompatActivity() {
         renderInventory()
     }
 
-    private fun addText(value: String, size: Float = 14f, bold: Boolean = false) {
-        content.addView(TextView(this).apply {
+    private fun addText(value: String, size: Float = 14f, bold: Boolean = false): TextView {
+        val label = TextView(this).apply {
             text = value
             textSize = size
             if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(android.graphics.Color.WHITE)
             setPadding(0, dp(8), 0, dp(8))
-        })
+        }
+        content.addView(label)
+        return label
     }
 
     private fun addButton(label: String, action: () -> Unit) {
