@@ -1,6 +1,7 @@
 package com.jarvis.assistant.voice
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.AudioRecord
@@ -161,6 +162,7 @@ class SpeakerIdentityActivity : AppCompatActivity() {
     private fun hasMicPermission() =
         ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
+    @SuppressLint("MissingPermission") // recordFiveSeconds checks RECORD_AUDIO before constructing AudioRecord.
     private fun recordFiveSeconds(): FloatArray {
         check(hasMicPermission()) { "Microphone permission is not available." }
         val sampleRate = SpeakerIdentityEngine.SAMPLE_RATE

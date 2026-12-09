@@ -72,6 +72,7 @@ class CrashSafetyTest {
     @Test
     fun kokoroFailureIsReportedWithoutUsingPlatformTextToSpeech() {
         fakeInstall(Kokoro.modelDir(ctx), listOf("voices.bin", "model.int8.onnx", "tokens.txt"))
+        File(Kokoro.modelDir(ctx), "espeak-ng-data").apply { mkdirs(); resolve("en_dict").writeText("test") }
         val existingSystemTts = ShadowTextToSpeech.getLastTextToSpeechInstance()
         val speaker = Speaker(ctx)
         assertTrue(speaker.usingKokoro)
