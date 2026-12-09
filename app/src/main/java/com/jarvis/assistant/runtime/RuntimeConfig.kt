@@ -16,7 +16,13 @@ object RuntimeConfig {
     )
 
     /** Four threads on an 8-core phone: the big cores do the work, the small ones keep the rest of the phone responsive. */
-    fun threadsFor(cores: Int): Int = (cores / 2).coerceIn(2, 4)
+    fun threadsFor(cores: Int, totalRamMb: Long = Long.MAX_VALUE): Int {
+        val balanced = (cores / 2).coerceIn(2, 4)
+        return if (totalRamMb in 1..6144) minOf(balanced, 2) else balanced
+    }
+
+    /** Keep the KV cache smaller on 4 GB-class phones so the assistant leaves room for Android and other apps. */
+    fun contextFor(totalRamMb: Long): Int = if (totalRamMb in 1..6144) 2048 else 4096
 
     /**
      * The listener is a filesystem socket inside the application's private directory.
