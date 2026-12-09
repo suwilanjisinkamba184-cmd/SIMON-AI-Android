@@ -81,6 +81,21 @@ class ModelDownloaderTest {
     }
 
     @Test
+    fun wakeAndSpeechReadinessRequireEveryNonEmptyRuntimeFile() {
+        val wake = File(tmp.root, "wake").apply { mkdirs() }
+        WakeModel.KEEP_FILES.forEach { wake.resolve(it).writeText("model") }
+        assertTrue(ModelDownloader.hasWakeWordFiles(wake))
+        wake.resolve(WakeModel.ENCODER).writeText("")
+        assertFalse("empty wake model files must not count as installed", ModelDownloader.hasWakeWordFiles(wake))
+
+        val speech = File(tmp.root, "speech").apply { mkdirs() }
+        SpeechModel.KEEP_FILES.forEach { speech.resolve(it).writeText("model") }
+        assertTrue(ModelDownloader.hasSpeechFiles(speech))
+        speech.resolve("tokens.txt").writeText("")
+        assertFalse("empty speech model files must not count as installed", ModelDownloader.hasSpeechFiles(speech))
+    }
+
+    @Test
     fun rejectsPathTraversal() {
         val archive = tarBz2("top/../../evil.txt" to "x")
         val target = File(tmp.root, "kokoro").apply { mkdirs(); resolve("keep.txt").writeText("keep") }
