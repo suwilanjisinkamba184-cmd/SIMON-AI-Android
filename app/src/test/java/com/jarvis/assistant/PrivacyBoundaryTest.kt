@@ -84,7 +84,7 @@ class PrivacyBoundaryTest {
             ModelProfile(
                 name = "OpenAI",
                 providerId = "openai",
-                baseUrl = "https://api.openai.com/v1",
+                baseUrl = "https://localhost/v1",
                 apiKey = "test-key",
                 model = "gpt-5",
             ),
