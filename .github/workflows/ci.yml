@@ -44,7 +44,7 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
           test -s "$KEYSTORE"
           CERT_INFO="$(keytool -list -v -keystore "$KEYSTORE" -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS" 2>/dev/null)"
-          ACTUAL_SIGNER_SHA256="$(printf '%s\\n' "$CERT_INFO" | awk -F': ' '/SHA256:/{print $2; exit}' | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
+          ACTUAL_SIGNER_SHA256="$(printf '%s\n' "$CERT_INFO" | awk -F': ' '/SHA256:/{print $2; exit}' | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')"
           test "$ACTUAL_SIGNER_SHA256" = "$EXPECTED_SIGNER_SHA256"
           echo "PASS: SIMON release keystore matches the pinned HTE production signing certificate."
   build:
