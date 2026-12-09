@@ -35,7 +35,7 @@ import java.util.concurrent.CancellationException
 @Config(sdk = [34])
 class ShareTextTest {
     private val app = ApplicationProvider.getApplicationContext<Application>()
-    private val profile = ModelProfile(name = "Test", providerId = "custom", baseUrl = "https://test.example", apiKey = "", model = "test")
+    private val profile = ModelProfile(name = "Test", providerId = "openai", baseUrl = "https://api.openai.com/v1", apiKey = "sk-test", model = "gpt-5")
 
     private fun share(text: String) = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
     private fun gate(vararg profiles: ModelProfile) = object : ModelGate {
@@ -88,7 +88,7 @@ class ShareTextTest {
     @Test fun summariesAndDraftsUseOnlyThePassageAndRejectToolResponses() {
         for (action in TextAction.entries) {
             val seen = mutableListOf<String>()
-            val job = SharedTextRequest(gate(profile, profile), { true }) { _, prompt ->
+            val job = SharedTextRequest(gate(profile, profile.copy(id = "second", name = "Second model", providerId = "lmstudio", baseUrl = "http://127.0.0.1/v1", apiKey = "")), { true }) { _, prompt ->
                 assertTrue(prompt.contains(action.prompt))
                 object : ChatSession {
                     override fun seedHistory(exchanges: List<Pair<String, String>>) = error("Unexpected history")

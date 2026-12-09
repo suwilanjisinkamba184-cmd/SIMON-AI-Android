@@ -10,9 +10,9 @@ import org.robolectric.RobolectricTestRunner
 class SavedModelKeysTest {
 
     private fun savedByOlderVersion() = JSONObject()
-        .put("id", "g").put("name", "Gemini").put("provider", "gemini")
-        .put("base", "https://generativelanguage.googleapis.com/v1beta/openai")
-        .put("key", "dummy-key").put("model", "gemini-2.5-flash").put("effort", "medium")
+        .put("id", "o").put("name", "OpenAI").put("provider", "openai")
+        .put("base", "https://api.openai.com/v1")
+        .put("key", "dummy-key").put("model", "gpt-5").put("effort", "medium")
 
     @Test
     fun aModelSavedBeforeKeysWereBoundKeepsItsKey() {
@@ -22,12 +22,12 @@ class SavedModelKeysTest {
 
     @Test
     fun itsKeyStillNeverGoesToAnotherAddress() {
-        val moved = savedByOlderVersion().put("base", "https://other.example/v1beta/openai")
+        val moved = savedByOlderVersion().put("base", "https://other.example/v1")
         assertEquals("", ModelProfile.fromJson(moved).toConfig().apiKey)
     }
 
     @Test
-    fun newGeminiModelsPickTheirModelThemselves() {
-        assertEquals("auto", PROVIDERS.first { it.id == "gemini" }.defaultModel)
+    fun onlyTheTwoApprovedProvidersAreOffered() {
+        assertEquals(listOf("openai", "lmstudio"), PROVIDERS.map { it.id })
     }
 }

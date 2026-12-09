@@ -16,11 +16,14 @@ class RuntimeConfigTest {
         assertFalse("0.0.0.0" in a)
     }
 
-    @Test fun threadsFollowTheCoreCount() {
+    @Test fun threadsAndContextScaleForBudgetPhones() {
         assertEquals(4, RuntimeConfig.threadsFor(8))
         assertEquals(3, RuntimeConfig.threadsFor(6))
         assertEquals(2, RuntimeConfig.threadsFor(2))
         assertEquals(4, RuntimeConfig.threadsFor(16))
+        assertEquals("4 GB phones use at most two inference threads", 2, RuntimeConfig.threadsFor(8, 4096))
+        assertEquals("budget phones use a smaller KV cache", 2048, RuntimeConfig.contextFor(4096))
+        assertEquals("higher-memory phones retain the larger context", 4096, RuntimeConfig.contextFor(8192))
     }
 
     @Test fun apiKeysAreLongAndDifferent() {

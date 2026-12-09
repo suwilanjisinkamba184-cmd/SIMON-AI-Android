@@ -17,7 +17,6 @@ import com.jarvis.assistant.R
 import com.jarvis.assistant.Settings
 import com.jarvis.assistant.ai.AiMode
 import com.jarvis.assistant.ai.AiRouter
-import com.jarvis.assistant.ai.LocalServerManager
 import com.jarvis.assistant.databinding.ActivityShareTextBinding
 import com.jarvis.assistant.runtime.EmbeddedRuntime
 import com.jarvis.assistant.share.MessagePlan
@@ -167,7 +166,7 @@ class ShareTextActivity : AppCompatActivity() {
         val text = ui.passage.text.toString().trim()
         val mode = settings.aiMode
         val modelRuntime = runtime.takeIf { settings.embeddedRuntimeEnabled && it.hasModel() }
-        val router = AiRouter(this, settings, LocalServerManager(this, settings), { null }, modelRuntime)
+        val router = AiRouter(this, settings, { null }, modelRuntime)
         val job = SharedTextRequest(router, { profile ->
             !locked && settings.aiMode == mode && (mode != AiMode.OFFLINE || profile.runtimeClient != null)
         })

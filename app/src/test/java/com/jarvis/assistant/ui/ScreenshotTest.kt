@@ -39,9 +39,8 @@ class ScreenshotTest {
 
     private fun withModels() = Settings(ctx).apply {
         onboarded = true
-        saveProfile(ModelProfile(name = "Claude Opus", providerId = "anthropic", baseUrl = "https://api.anthropic.com", apiKey = "k", model = "claude-opus-5-5"))
-        saveProfile(ModelProfile(name = "Home PC (LM Studio)", providerId = "lmstudio", baseUrl = "http://192.168.1.50:1234/v1", apiKey = "", model = "qwen3-14b"))
-        saveProfile(ModelProfile(name = "GPT", providerId = "openai", baseUrl = "https://api.openai.com/v1", apiKey = "k", model = "gpt-5"))
+        saveProfile(ModelProfile(name = "OpenAI", providerId = "openai", baseUrl = "https://api.openai.com/v1", apiKey = "sk-test", model = "gpt-5"))
+        saveProfile(ModelProfile(name = "SIMON Local", providerId = "lmstudio", baseUrl = "http://127.0.0.1:1234/v1", apiKey = "", model = "qwen2.5-1.5b-instruct"))
     }
 
     @Test

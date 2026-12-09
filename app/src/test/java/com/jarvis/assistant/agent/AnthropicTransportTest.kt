@@ -1,6 +1,8 @@
 package com.jarvis.assistant.agent
 
-import com.jarvis.assistant.ModelProfile
+import com.jarvis.assistant.ApiKind
+import com.jarvis.assistant.ProviderConfig
+import com.jarvis.assistant.ProviderPreset
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -20,7 +22,8 @@ class AnthropicTransportTest {
                 assertEquals("https://api.anthropic.com/v1/messages", req.url.toString())
                 chain.proceed(req.newBuilder().url(server.url(req.url.encodedPath)).build())
             }.build()
-            val cfg = ModelProfile(name = "Claude", providerId = "anthropic", baseUrl = AnthropicTransport.ORIGIN, apiKey = "dummy", model = "m", effort = "").toConfig()
+            val preset = ProviderPreset("anthropic", "Claude (legacy transport test)", ApiKind.ANTHROPIC, AnthropicTransport.ORIGIN, "m", true)
+            val cfg = ProviderConfig(preset, AnthropicTransport.ORIGIN, "dummy", "m", "")
             val session = AnthropicSession(cfg, "Test", emptyList(), AnthropicTransport(cfg.apiKey, client))
             assertEquals("OK", session.send("hello", emptyList()).text)
             val request = server.takeRequest()

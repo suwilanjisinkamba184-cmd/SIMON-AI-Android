@@ -36,7 +36,7 @@ object WakeModel {
     /** Listened for while Jarvis speaks: "stop" cuts it off even when the words are drowned by its own voice. */
     const val STOP_KEYWORD = "▁ST O P :2.0 #0.15 @STOP"
     fun dir(context: Context) = File(context.filesDir, "kws")
-    fun isInstalled(context: Context) = KEEP_FILES.all { File(dir(context), it).exists() }
+    fun isInstalled(context: Context) = ModelDownloader.hasWakeWordFiles(dir(context))
 }
 
 /** Offline English speech recognition for commands (Kroko streaming zipformer, ~70 MB). */
@@ -44,7 +44,7 @@ object SpeechModel {
     const val URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-kroko-2025-08-06.tar.bz2"
     val KEEP_FILES = setOf("encoder.onnx", "decoder.onnx", "joiner.onnx", "tokens.txt")
     fun dir(context: Context) = File(context.filesDir, "asr")
-    fun isInstalled(context: Context) = KEEP_FILES.all { File(dir(context), it).exists() }
+    fun isInstalled(context: Context) = ModelDownloader.hasSpeechFiles(dir(context))
 }
 
 /**
@@ -76,7 +76,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
     @Volatile var level = 0f
         private set
 
-    @Volatile var customWakePhrase = ""
+    @Volatile var customWakePhrase = WakePhrase.DEFAULT
     private var capturedPhrase = ""
 
     @Volatile var wakeEnabled = true
@@ -164,7 +164,8 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
             if (spotter == null && WakeModel.isInstalled(context)) {
                 try {
                     val dir = WakeModel.dir(context)
-                    File(dir, "jarvis_keywords.txt").writeText(WakeModel.KEYWORDS)
+                    val keywordFile = File(dir, "simon_keywords.txt")
+                    keywordFile.writeText(WakePhrase.keyword(context, WakePhrase.DEFAULT))
                     spotter = KeywordSpotter(
                         config = KeywordSpotterConfig(
                             featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
@@ -177,7 +178,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
                                 tokens = File(dir, "tokens.txt").absolutePath,
                                 numThreads = 1,
                             ),
-                            keywordsFile = File(dir, "jarvis_keywords.txt").absolutePath,
+                            keywordsFile = keywordFile.absolutePath,
                             keywordsScore = 2.0f,
                             keywordsThreshold = 0.1f,
                         ),

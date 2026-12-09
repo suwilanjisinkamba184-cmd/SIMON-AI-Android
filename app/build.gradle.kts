@@ -65,6 +65,10 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
+            // Use Google's Maven Central mirror: the canonical endpoint returned HTTP 429
+            // while Robolectric fetched the Android SDK jar in CI.
+            it.systemProperty("robolectric.dependency.repo.url", "https://maven-central.storage-download.googleapis.com/maven2")
+            it.systemProperty("robolectric.dependency.repo.id", "mavenCentral")
             it.maxHeapSize = "3g"
             if (project.hasProperty("real")) {
                 // ./gradlew testDebugUnitTest -Preal : run the app's voice code on the real sherpa-onnx

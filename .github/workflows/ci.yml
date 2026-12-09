@@ -69,8 +69,24 @@ jobs:
           name: simon-ai-debug-apk
           path: app/build/outputs/apk/debug/*.apk
 
-      - name: Unit tests and lint
-        run: ./gradlew testDebugUnitTest lintDebug
+      # Robolectric 4.14.1 needs this instrumented Android 15 jar at test runtime.
+      # Prefetch once into Maven's local cache so every test class does not hit a rate-limited mirror.
+      - name: Prefetch Robolectric Android runtime
+        run: |
+          VERSION="15-robolectric-12650502-i7"
+          DEST="$HOME/.m2/repository/org/robolectric/android-all-instrumented/$VERSION"
+          FILE="android-all-instrumented-$VERSION.jar"
+          mkdir -p "$DEST"
+          curl --fail --location --retry 8 --retry-all-errors --retry-delay 5 --retry-max-time 180 "https://maven-central.storage-download.googleapis.com/maven2/org/robolectric/android-all-instrumented/$VERSION/$FILE" --output "$DEST/$FILE"
+          test -s "$DEST/$FILE"
+
+      - name: Unit tests
+        if: always()
+        run: ./gradlew testDebugUnitTest
+
+      - name: Android lint
+        if: always()
+        run: ./gradlew lintDebug
 
       - name: Upload test and lint reports
         uses: actions/upload-artifact@v4

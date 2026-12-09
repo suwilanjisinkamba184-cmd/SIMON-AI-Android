@@ -12,7 +12,6 @@ import com.jarvis.assistant.accessibility.ScreenReader
 import com.jarvis.assistant.agent.SensitiveActions
 import com.jarvis.assistant.ai.AiMode
 import com.jarvis.assistant.ai.AiRouter
-import com.jarvis.assistant.ai.LocalServerManager
 import com.jarvis.assistant.ai.TaskKind
 import com.jarvis.assistant.memory.MemoryStore
 import com.jarvis.assistant.runtime.EmbeddedRuntime
@@ -78,20 +77,53 @@ class PrivacyBoundaryTest {
     }
 
     @Test fun offlineExcludesAllSavedServersEvenOnLoopback() {
-        for (url in listOf("https://localhost/v1", "https://192.168.1.6/v1", "https://model.example/v1")) {
-            settings.saveProfile(ModelProfile(name = url, providerId = "custom", baseUrl = url, apiKey = "", model = "test"))
-        }
+        // The current product exposes only OpenAI and the built-in SIMON Local slot.
+        // Exercise both saved choices; Settings migrates the legacy local slot to its private
+        // in-app runtime and the OFFLINE route must never select the cloud profile.
+        settings.saveProfile(
+            ModelProfile(
+                name = "OpenAI",
+                providerId = "openai",
+                baseUrl = "https://localhost/v1",
+                apiKey = "test-key",
+                model = "gpt-5",
+            ),
+        )
+        settings.saveProfile(
+            ModelProfile(
+                name = "SIMON Local",
+                providerId = "lmstudio",
+                baseUrl = "http://192.168.1.6:1234/v1",
+                apiKey = "legacy-server-key",
+                model = "legacy-model",
+            ),
+        )
         settings.aiMode = AiMode.OFFLINE
-        val router = AiRouter(app, settings, LocalServerManager(app, settings), { memory })
+        val router = AiRouter(app, settings, { memory })
         for (kind in TaskKind.entries) assertTrue(router.plan("hello", kind).isEmpty())
     }
 
     @Test fun savedCredentialsRequireMatchingProviderAndOrigin() {
-        val profile = ModelProfile(name = "Mine", providerId = "custom", baseUrl = "https://one.example/v1", apiKey = "dummy", model = "m")
+        val profile = ModelProfile(
+            name = "OpenAI",
+            providerId = "openai",
+            baseUrl = "https://api.openai.com/v1",
+            apiKey = "dummy",
+            model = "gpt-5",
+        )
         assertEquals("dummy", ModelProfile.fromJson(profile.toJson()).toConfig().apiKey)
-        assertEquals("", ModelProfile.fromJson(profile.toJson().put("base", "https://two.example/v1")).toConfig().apiKey)
-        assertEquals("", ModelProfile.fromJson(profile.toJson().put("provider", "openai")).toConfig().apiKey)
-        assertEquals("", ModelProfile.fromJson(profile.toJson().also { it.remove("keyOrigin") }).toConfig().apiKey)
+        assertEquals(
+            "",
+            ModelProfile.fromJson(profile.toJson().put("base", "https://two.example/v1")).toConfig().apiKey,
+        )
+        assertEquals(
+            "",
+            ModelProfile.fromJson(profile.toJson().put("provider", "lmstudio")).toConfig().apiKey,
+        )
+        assertEquals(
+            "",
+            ModelProfile.fromJson(profile.toJson().also { it.remove("keyOrigin") }).toConfig().apiKey,
+        )
     }
 
     @Test fun screenInspectionWithholdsSensitiveTrees() {

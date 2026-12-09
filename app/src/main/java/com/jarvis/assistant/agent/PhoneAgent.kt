@@ -71,13 +71,18 @@ class PhoneAgent(
                 "continues the earlier one (for example \"search for X\" or \"open the first video\" after an app was opened), " +
                 "carry on from the current screen in that app instead of starting over.\n\n"
         val a11y = JarvisAccessibilityService.instance
-            ?: return AgentResult(false, "I can't control the phone yet. Please turn on phone control in the Jarvis app.")
+            ?: return AgentResult(false, "I can't control the phone yet. Please turn on phone control in SIMON's settings.")
         userConfirmed = false
-        val models = gate.plan(task, TaskKind.AGENT)
+        val models = try {
+            gate.plan(task, TaskKind.AGENT)
+        } catch (e: Exception) {
+            Log.e(TAG, "could not prepare AI model routes", e)
+            return AgentResult(false, "SIMON couldn't prepare an AI connection. Please check the model settings and try again.")
+        }
         if (models.isEmpty()) {
             return AgentResult(
                 false,
-                if (settings.modelsInOrder().isEmpty()) "No AI model is set up yet. Add one on the Models page in the Jarvis app."
+                if (settings.modelsInOrder().isEmpty()) "No AI connection is set up yet. Add OpenAI or LM Studio on the SIMON Brain page."
                 else "None of your models can be used in ${settings.aiMode.name.lowercase()} mode.",
             )
         }
@@ -90,12 +95,25 @@ class PhoneAgent(
                 if (lastError.isEmpty()) lastError = "${profile.name} has no API key"
                 continue
             }
-            if (!gate.ready(profile, hasAlternative = index < models.lastIndex) { host.status(it) }) {
-                if (lastError.isEmpty()) lastError = "${profile.name} isn't running"
+            val ready = try {
+                gate.ready(profile, hasAlternative = index < models.lastIndex) { host.status(it) }
+            } catch (e: Exception) {
+                Log.e(TAG, "model readiness check failed for ${profile.name}", e)
+                if (lastError.isEmpty()) lastError = describeModelFailure(profile.name, e)
+                false
+            }
+            if (!ready) {
+                if (lastError.isEmpty()) lastError = "${profile.name} isn't reachable or isn't running"
                 continue
             }
             if (index > 0) host.status("${models[index - 1].name} failed, switching to ${profile.name}…")
-            when (val outcome = runWith(a11y, task, profile, config, takingOver = index > 0)) {
+            val outcome = try {
+                runWith(a11y, task, profile, config, takingOver = index > 0)
+            } catch (e: Exception) {
+                Log.e(TAG, "model session failed before request handling for ${profile.name}", e)
+                Outcome.ModelFailed(describeModelFailure(profile.name, e))
+            }
+            when (outcome) {
                 is Outcome.Done -> {
                     gate.report(profile, true)
                     return outcome.result
@@ -108,7 +126,25 @@ class PhoneAgent(
                 }
             }
         }
-        return AgentResult(false, limitMessage ?: "I couldn't reach any of your AI models. $lastError")
+        return AgentResult(false, limitMessage ?: if (lastError.isNotBlank())
+            "I couldn't connect to an available AI model. $lastError"
+        else "I couldn't connect to an available AI model. Check your internet connection or local server.")
+    }
+
+    private fun describeModelFailure(name: String, error: Exception): String {
+        val message = error.message.orEmpty()
+        return when {
+            error is java.net.UnknownHostException -> "$name address could not be found. Check the server address and network."
+            error is java.net.ConnectException || message.contains("failed to connect", true) ->
+                "$name is not reachable. Check that the server is running and your phone is on the same Wi-Fi network."
+            error is java.net.SocketTimeoutException || message.contains("timeout", true) ->
+                "$name took too long to respond. Try again or use a smaller model."
+            message.contains("HTTP 401") || message.contains("HTTP 403") ->
+                "$name rejected the API key. Check the key and access settings."
+            message.contains("HTTP 404") ->
+                "$name could not find that model or API endpoint. Check the model ID and server URL."
+            else -> "$name: ${message.take(180).ifBlank { error.javaClass.simpleName }}"
+        }
     }
 
     private sealed interface Outcome {
@@ -141,7 +177,7 @@ class PhoneAgent(
         for (step in 1..settings.maxSteps) {
             if (host.isCancelled) return Outcome.Done(AgentResult(false, "Okay, I stopped."))
             host.status("Thinking with $name (step $step)…")
-            if (settings.aiMode == com.jarvis.assistant.ai.AiMode.OFFLINE && profile.runtimeClient == null) return Outcome.Done(AgentResult(false, "Offline mode is active."))
+            if (settings.aiMode == com.jarvis.assistant.ai.AiMode.OFFLINE && !Endpoints.isLocal(config.baseUrl)) return Outcome.Done(AgentResult(false, "Offline mode is active; this provider requires the internet."))
             val modelStartedAt = android.os.SystemClock.elapsedRealtime()
             val turn = try {
                 session.send(userText, outputs)

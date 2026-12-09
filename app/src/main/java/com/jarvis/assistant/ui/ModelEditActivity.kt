@@ -3,9 +3,7 @@ package com.jarvis.assistant.ui
 import android.os.Bundle
 import android.view.View
 import androidx.core.widget.doAfterTextChanged
-import com.jarvis.assistant.ai.AiMode
 import com.jarvis.assistant.ai.Endpoints
-import com.jarvis.assistant.ai.GeminiModels
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.jarvis.assistant.ApiKind
@@ -33,6 +31,9 @@ class ModelEditActivity : AppCompatActivity() {
         ui.root.padForSystemBars()
         settings = Settings(this)
         existing = intent.getStringExtra(EXTRA_ID)?.let { id -> settings.profiles().firstOrNull { it.id == id } }
+        if (existing == null) {
+            preset = PROVIDERS.firstOrNull { it.id == intent.getStringExtra(EXTRA_PROVIDER_ID) } ?: PROVIDERS.first()
+        }
 
         ui.pageTitle.text = getString(if (existing == null) R.string.add_model else R.string.edit_model)
         ui.delete.visibility = if (existing == null) View.GONE else View.VISIBLE
@@ -52,11 +53,9 @@ class ModelEditActivity : AppCompatActivity() {
             ui.model.setText(start.model)
             ui.baseUrl.setText(start.toConfig().baseUrl)
             ui.effortChips.select(start.effort)
-            ui.primarySwitch.isChecked = settings.primaryId == start.id
         } else {
             applyPresetDefaults(preset, previous = null)
             ui.effortChips.select("medium")
-            ui.primarySwitch.isChecked = settings.profiles().isEmpty()
         }
         ui.providerChips.select(preset.id)
         showFieldsFor(preset)
@@ -87,27 +86,31 @@ class ModelEditActivity : AppCompatActivity() {
     }
 
     private fun showFieldsFor(p: ProviderPreset) {
-        val local = p.id in setOf("lmstudio", "ollama", "custom")
-        // Cloud providers have a fixed address, so only local/custom servers show it.
-        ui.baseUrlLayout.visibility = if (local) View.VISIBLE else View.GONE
-        ui.apiKeyLayout.visibility = if (p.needsKey || p.id == "custom") View.VISIBLE else View.GONE
-        ui.apiKeyLayout.hint = getString(if (p.needsKey) R.string.api_key else R.string.api_key_optional)
+        val local = p.id == "lmstudio"
+        // SIMON Local runs inside this app; no separate computer, URL or API key is required.
+        ui.baseUrlLayout.visibility = View.GONE
+        ui.model.isEnabled = !local
+        ui.apiKeyLayout.visibility = if (p.needsKey) View.VISIBLE else View.GONE
+        ui.apiKeyLayout.hint = getString(R.string.api_key)
         ui.effortSection.visibility = if (p.kind == ApiKind.ANTHROPIC) View.VISIBLE else View.GONE
-        ui.providerHint.text = HINTS[p.id]?.let(::getString).orEmpty()
+        ui.providerHint.text = if (local) "Runs privately on this phone. No separate PC, server address or API key is required."
+            else HINTS[p.id]?.let(::getString).orEmpty()
     }
 
     private fun current(): ModelProfile? {
         ui.apiKeyLayout.error = null
         ui.name.error = null
-        val url = if (preset.needsKey) preset.defaultBaseUrl else ui.baseUrl.text.toString().trim().ifBlank { preset.defaultBaseUrl }
+        val url = if (preset.needsKey || preset.id == "lmstudio") preset.defaultBaseUrl
+            else ui.baseUrl.text.toString().trim().ifBlank { preset.defaultBaseUrl }
         if (!Endpoints.secure(url)) {
-            ui.baseUrlLayout.error = "Use an HTTPS address with a trusted certificate."
+            ui.baseUrlLayout.error = "Use HTTPS for cloud services or a private LAN address for LM Studio."
             return null
         }
         ui.baseUrlLayout.error = null
-        val key = if (preset.needsKey || preset.id == "custom") ui.apiKey.text.toString().trim() else ""
-        // Gemini picks its own model when the field is left empty or says "auto".
-        val model = ui.model.text.toString().trim().ifBlank { if (preset.id == "gemini") GeminiModels.AUTO else "" }
+        val key = if (preset.needsKey) ui.apiKey.text.toString().trim() else ""
+        // SIMON Local uses the model bundled with the phone-resident runtime.
+        val model = if (preset.id == "lmstudio") com.jarvis.assistant.runtime.RuntimeConfig.MODEL_NAME
+            else ui.model.text.toString().trim()
         if (preset.needsKey && key.isBlank()) { ui.apiKeyLayout.error = getString(R.string.paste_api_key); return null }
         if (model.isBlank()) { ui.model.error = getString(R.string.enter_model_id); return null }
         return ModelProfile(
@@ -122,12 +125,6 @@ class ModelEditActivity : AppCompatActivity() {
     }
 
     private fun test() {
-        if (settings.aiMode == AiMode.OFFLINE) {
-            ui.testResult.visibility = View.VISIBLE
-            ui.testResult.setTextColor(color(R.color.danger))
-            ui.testResult.setText(R.string.mode_offline_hint)
-            return
-        }
         val profile = current() ?: return
         ui.testButton.isEnabled = false
         ui.testButton.setText(R.string.testing)
@@ -135,6 +132,7 @@ class ModelEditActivity : AppCompatActivity() {
         Thread {
             val result = runCatching { Llm.test(profile.toConfig()) }
             runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
                 ui.testButton.isEnabled = true
                 ui.testButton.setText(R.string.test_connection)
                 ui.testResult.visibility = View.VISIBLE
@@ -143,16 +141,28 @@ class ModelEditActivity : AppCompatActivity() {
                     ui.testResult.text = getString(R.string.test_ok, profile.name, it.take(60))
                 }.onFailure {
                     ui.testResult.setTextColor(color(R.color.danger))
-                    ui.testResult.text = "✗ ${it.message?.take(300) ?: it.javaClass.simpleName}"
+                    ui.testResult.text = "✗ ${connectionError(profile, it)}"
                 }
             }
         }.start()
     }
 
+    private fun connectionError(profile: ModelProfile, error: Throwable): String {
+        val message = error.message.orEmpty()
+        return when {
+            error is java.net.UnknownHostException ->
+                "${profile.name} address not found. Check the server IP and network."
+            error is java.net.ConnectException || message.contains("failed to connect", true) ->
+                "${profile.name} is not reachable. Make sure the server is running and your phone is on the same Wi-Fi."
+            error is java.net.SocketTimeoutException || message.contains("timeout", true) ->
+                "${profile.name} took too long to respond. Try again or use a smaller model."
+            else -> message.take(300).ifBlank { error.javaClass.simpleName }
+        }
+    }
+
     private fun save() {
         val profile = current() ?: return
         settings.saveProfile(profile)
-        if (ui.primarySwitch.isChecked) settings.primaryId = profile.id
         finish()
     }
 
@@ -171,19 +181,14 @@ class ModelEditActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_ID = "id"
+        const val EXTRA_PROVIDER_ID = "provider_id"
         private val EFFORTS = mapOf(
             "low" to R.string.effort_low, "medium" to R.string.effort_medium, "high" to R.string.effort_high,
             "xhigh" to R.string.effort_xhigh, "max" to R.string.effort_max,
         )
         private val HINTS = mapOf(
-            "anthropic" to R.string.help_anthropic,
             "openai" to R.string.help_openai,
             "lmstudio" to R.string.help_lmstudio,
-            "ollama" to R.string.help_ollama,
-            "openrouter" to R.string.help_openrouter,
-            "gemini" to R.string.help_gemini,
-            "groq" to R.string.help_groq,
-            "custom" to R.string.help_custom,
         )
     }
 }

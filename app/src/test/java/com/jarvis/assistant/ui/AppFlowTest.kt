@@ -59,7 +59,7 @@ class AppFlowTest {
     @Test
     fun allPagesOpen() {
         settings.onboarded = true
-        settings.saveProfile(ModelProfile(name = "Claude", providerId = "anthropic", baseUrl = "https://api.anthropic.com", apiKey = "k", model = "claude-opus-5-5"))
+        settings.saveProfile(ModelProfile(name = "OpenAI", providerId = "openai", baseUrl = "https://api.openai.com/v1", apiKey = "sk-test", model = "gpt-5"))
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 for (tab in listOf(R.id.nav_models, R.id.nav_settings, R.id.nav_home)) {
@@ -73,33 +73,33 @@ class AppFlowTest {
 
     @Test
     fun addEditPrimaryAndDeleteModels() {
-        // Add a Claude model.
+        // Add an OpenAI model.
         ActivityScenario.launch(ModelEditActivity::class.java).use { scenario ->
             scenario.onActivity { a ->
                 a.findViewById<android.widget.EditText>(R.id.apiKey).setText("sk-test")
                 a.findViewById<android.view.View>(R.id.saveButton).performClick()
             }
         }
-        val claude = settings.profiles().single()
-        assertEquals("anthropic", claude.providerId)
-        assertEquals(claude.id, settings.primaryId) // the first model becomes primary
+        val openAi = settings.profiles().single()
+        assertEquals("openai", openAi.providerId)
+        assertEquals(openAi.id, settings.primaryId) // the first saved provider remains primary
 
-        // Add LM Studio as a second model and make it primary.
+        // Add the local provider as the automatic fallback.
         ActivityScenario.launch(ModelEditActivity::class.java).use { scenario ->
             scenario.onActivity { a ->
                 val chips = a.findViewById<ChipGroup>(R.id.providerChips)
                 (0 until chips.childCount).map { chips.getChildAt(it) as Chip }.first { it.tag == "lmstudio" }.performClick()
                 ShadowLooper.idleMainLooper()
-                assertEquals("LM Studio", a.findViewById<android.widget.EditText>(R.id.name).text.toString())
-                a.findViewById<android.widget.EditText>(R.id.baseUrl).setText("https://192.168.1.50:1234/v1")
-                a.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(R.id.primarySwitch).isChecked = true
+                assertEquals("SIMON Local", a.findViewById<android.widget.EditText>(R.id.name).text.toString())
+                a.findViewById<android.widget.EditText>(R.id.baseUrl).setText("https://192.168.1.50:1234/v1") // hidden; local runtime ignores remote server addresses
                 a.findViewById<android.view.View>(R.id.saveButton).performClick()
             }
         }
         val local = settings.profiles().first { it.providerId == "lmstudio" }
-        assertEquals("https://192.168.1.50:1234/v1", local.baseUrl)
-        assertEquals(local.id, settings.primaryId)
-        assertEquals(listOf(local.id, claude.id), settings.modelsInOrder().map { it.id })
+        assertEquals("http://127.0.0.1/v1", local.baseUrl)
+        // Provider priority is automatic: OpenAI stays first when available; LM Studio is fallback.
+        assertEquals(openAi.id, settings.primaryId)
+        assertEquals(listOf(openAi.id, local.id), settings.modelsInOrder().map { it.id })
 
         // A missing key is caught before saving.
         ActivityScenario.launch(ModelEditActivity::class.java).use { scenario ->
@@ -110,10 +110,10 @@ class AppFlowTest {
         }
         assertEquals(2, settings.profiles().size)
 
-        // Deleting the primary promotes the remaining model.
+        // Removing the local profile leaves the online provider configured.
         settings.deleteProfile(local.id)
-        assertEquals(claude.id, settings.primaryId)
-        settings.deleteProfile(claude.id)
+        assertEquals(openAi.id, settings.primaryId)
+        settings.deleteProfile(openAi.id)
         assertNull(settings.primary())
     }
 
@@ -121,12 +121,12 @@ class AppFlowTest {
     fun oldSettingsAreMigrated() {
         ctx.getSharedPreferences("jarvis", Context.MODE_PRIVATE).edit()
             .putString("provider", "lmstudio")
-            .putString("p.anthropic.key", "sk-old")
+            .putString("p.openai.key", "sk-old")
             .putString("p.lmstudio.base", "http://10.0.0.5:1234/v1")
             .putString("p.lmstudio.model", "qwen")
             .commit()
         val names = settings.profiles().map { it.providerId }
-        assertEquals(listOf("anthropic", "lmstudio"), names)
+        assertEquals(listOf("openai", "lmstudio"), names)
         assertEquals("lmstudio", settings.primary()?.providerId)
     }
 

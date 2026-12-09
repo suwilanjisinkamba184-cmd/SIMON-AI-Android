@@ -7,10 +7,11 @@
 - Alarms and timers are handed to your clock app; Android gives no confirmation, so Jarvis says "I've asked your clock app".
 - "Hey Jarvis" with the screen off works only while the microphone service is allowed to keep running; some phones silence it. Jarvis detects a silenced microphone and reopens it, but whether it keeps hearing you on your Realme with the screen off is a device question.
 
-**Local model (Termux)**
-- Starting `llama-server` from the app needs the Termux "run commands" permission and `allow-external-apps`. Whether the **Google Play build of Termux** (yours: `googleplay.2026.10.09`) accepts these external commands on Android 16 could not be checked here. If it does not, the Termux:Boot script and `start-llama.sh` still work; the app then reports "the local model didn't start" and uses a cloud model if the internet works.
-- Qwen2.5-1.5B on this phone measured about 14–23 prompt tokens/s and 13–16 generated tokens/s (your evidence). A phone-control prompt is long, so phone control by the local model is slow and less reliable than the instant commands or a cloud model. Automatic mode therefore sends phone-control tasks to the cloud when the internet works.
-- A 1.5B model answered a Hinglish chat prompt with nonsense in your test. Automatic mode sends Hindi/Hinglish chat to the cloud.
+**Local model (on-device)**
+- SIMON Local runs the bundled llama.cpp-compatible runtime inside the Android app. The model is approximately 1 GB on disk and can use substantial RAM while loaded. It unloads after inactivity and Android memory pressure, but a 2–4 GB phone may still become slow while the model is active.
+- The initial model download requires internet and an explicit owner action. Once installed, local inference does not require internet. The app does not require Termux, a separate computer or a LAN server.
+- The Qwen2.5 1.5B model is small compared with cloud models. Long phone-control tasks, complex reasoning and some languages may be slower or less reliable. Online mode can route appropriate tasks to OpenAI when permitted.
+- The local runtime is available only in APK builds that include a native binary for the phone's CPU ABI. A successful compile is not proof of runtime performance on every OEM device.
 
 **Speech**
 - Offline recognition (Kroko) and offline voice (Kokoro v0_19) are English-only. Hindi/Hinglish commands use Google's recognizer (needs the Google app, may use the internet). Replies are spoken in English. Offline Hindi would need a new recognizer and voice model; none was added because none could be tested here.
@@ -54,3 +55,15 @@
 
 **Speech**
 - Offline recognition and voice are still English only. For unclear speech Jarvis uses Google's alternative transcriptions (Hindi mode), your "when I say X, I mean Y" corrections, sound-alike app confirmation and fuzzy app and contact matching; the offline recognizer gives one guess only.
+
+
+**Storage Manager**
+- The inventory lists audio and video items that Android exposes through MediaStore and for which the owner granted permission. It does not inspect other apps' private data folders.
+- Android's system deletion confirmation is required. SIMON does not automatically remove recordings, memories or model files.
+- Available storage values come from Android filesystem statistics; system-reserved space and OEM storage accounting can make displayed values differ slightly from Settings.
+
+**Speaker identity**
+- Speaker matching is local and compares a fresh single-speaker sample against profiles explicitly enrolled with consent. It does not discover a person's real name from an unregistered voice.
+- The English VoxCeleb speaker-embedding model may be less accurate for Zambian accents, noisy environments, short clips, illness or emotional speech. The match threshold needs testing on the owner's actual device and speakers.
+- Voice identification is not secure authentication and must not unlock the phone or authorise sensitive actions.
+- The current feature is a manual sample-based identity check. Automatic speaker labels during continuous conversation or multi-person calls need a diarization pipeline and separate validation.

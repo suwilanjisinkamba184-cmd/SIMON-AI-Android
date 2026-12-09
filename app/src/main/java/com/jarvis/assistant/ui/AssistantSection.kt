@@ -6,37 +6,35 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import android.widget.Toast
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.jarvis.assistant.R
 import com.jarvis.assistant.Settings
 import com.jarvis.assistant.ai.AiMode
-import com.jarvis.assistant.ai.Endpoints
-import com.jarvis.assistant.ai.LocalServerManager
-import com.jarvis.assistant.ai.ServerHealth
 import com.jarvis.assistant.contacts.PermissionActivity
 import com.jarvis.assistant.memory.MemoryActivity
 import com.jarvis.assistant.runtime.EmbeddedRuntime
+import java.lang.ref.WeakReference
 
-/** The "Assistant" card on the Settings page: AI mode, voice language, safety and memory switches, on-phone model status. */
+/** Settings card for automatic routing, privacy, memory and the phone-resident local model. */
 object AssistantSection {
-    /** Adds the card to [parent] and returns a function that refreshes it (called when the page is shown). */
     fun attach(context: Context, settings: Settings, parent: ViewGroup): () -> Unit {
         val view = LayoutInflater.from(context).inflate(R.layout.view_assistant_section, parent, false)
         parent.addView(view)
 
         val modeChips = view.findViewById<ChipGroup>(R.id.aiModeChips)
         val modeHint = view.findViewById<TextView>(R.id.aiModeHint)
-        modeChips.addChoice(context.getString(R.string.mode_auto), AiMode.AUTO.name)
-        modeChips.addChoice(context.getString(R.string.mode_online), AiMode.ONLINE.name)
-        modeChips.addChoice(context.getString(R.string.mode_offline), AiMode.OFFLINE.name)
-        modeChips.select(settings.aiMode.name)
-        modeHint.setText(modeText(settings.aiMode))
+        modeChips.addChoice(context.getString(R.string.mode_auto), AiMode.AUTO.name.lowercase())
+        modeChips.addChoice(context.getString(R.string.mode_online), AiMode.ONLINE.name.lowercase())
+        modeChips.addChoice(context.getString(R.string.mode_offline), AiMode.OFFLINE.name.lowercase())
+        modeChips.select(settings.aiMode.name.lowercase())
+        modeHint.setText(modeHintFor(settings.aiMode))
         modeChips.setOnCheckedStateChangeListener { _, _ ->
-            val mode = AiMode.parse(modeChips.selectedTag)
-            settings.aiMode = mode
-            modeHint.setText(modeText(mode))
+            val selected = modeChips.selectedTag ?: AiMode.AUTO.name.lowercase()
+            settings.aiMode = AiMode.parse(selected)
+            modeHint.setText(modeHintFor(settings.aiMode))
         }
 
         val langChips = view.findViewById<ChipGroup>(R.id.speechLangChips)
@@ -59,93 +57,119 @@ object AssistantSection {
             isChecked = settings.shareMemoryWithCloud
             setOnCheckedChangeListener { _, checked -> settings.shareMemoryWithCloud = checked }
         }
-        view.findViewById<MaterialSwitch>(R.id.autoStartSwitch).apply {
-            isChecked = settings.localServerAutoStart
-            setOnCheckedChangeListener { _, checked -> settings.localServerAutoStart = checked }
-        }
+        // No separate Termux or desktop server is required for SIMON Local.
+        view.findViewById<MaterialSwitch>(R.id.autoStartSwitch).visibility = View.GONE
+
         view.findViewById<MaterialButton>(R.id.permissionsButton).setOnClickListener {
             context.startActivity(PermissionActivity.intent(context))
         }
         view.findViewById<MaterialButton>(R.id.memoriesButton).setOnClickListener {
             context.startActivity(Intent(context, MemoryActivity::class.java))
         }
-
         view.findViewById<MaterialSwitch>(R.id.rememberTasksSwitch).apply {
             isChecked = settings.rememberTasks
             setOnCheckedChangeListener { _, checked -> settings.rememberTasks = checked }
         }
-        view.findViewById<MaterialSwitch>(R.id.embeddedSwitch).apply {
-            isChecked = settings.embeddedRuntimeEnabled
-            setOnCheckedChangeListener { _, checked -> settings.embeddedRuntimeEnabled = checked }
-        }
-        view.findViewById<MaterialSwitch>(R.id.mobileDownloadSwitch).apply {
-            isChecked = settings.downloadModelOnMobile
-            setOnCheckedChangeListener { _, checked -> settings.downloadModelOnMobile = checked }
-        }
-        val runtimeStatus = view.findViewById<TextView>(R.id.runtimeStatus)
-        val runtimeButton = view.findViewById<MaterialButton>(R.id.runtimeButton)
+
         val runtime = EmbeddedRuntime.get(context)
+        val runtimeSwitch = view.findViewById<MaterialSwitch>(R.id.embeddedSwitch)
+        val mobileSwitch = view.findViewById<MaterialSwitch>(R.id.mobileDownloadSwitch)
+        val status = view.findViewById<TextView>(R.id.runtimeStatus)
+        val localStatus = view.findViewById<TextView>(R.id.localStatus)
+        val runtimeButton = view.findViewById<MaterialButton>(R.id.runtimeButton)
+        runtimeSwitch.visibility = View.VISIBLE
+        mobileSwitch.visibility = View.VISIBLE
+        status.visibility = View.VISIBLE
+        runtimeButton.visibility = View.VISIBLE
+        localStatus.visibility = View.VISIBLE
+
+        runtimeSwitch.isChecked = settings.embeddedRuntimeEnabled
+        runtimeSwitch.setOnCheckedChangeListener { _, enabled ->
+            settings.embeddedRuntimeEnabled = enabled
+            if (!enabled) runtime.stop("disabled by owner")
+            refreshRuntime(context, settings, runtime, runtimeSwitch, mobileSwitch, runtimeButton, status, localStatus)
+        }
+        mobileSwitch.isChecked = settings.downloadModelOnMobile
+        mobileSwitch.setOnCheckedChangeListener { _, enabled -> settings.downloadModelOnMobile = enabled }
+
+        val statusRef = WeakReference(status)
+        val buttonRef = WeakReference(runtimeButton)
+        runtime.onStatus = { state ->
+            statusRef.get()?.post {
+                statusRef.get()?.text = state.detail.ifBlank { state.phase.name.replace('_', ' ') }
+                buttonRef.get()?.apply {
+                    text = runtimeButtonText(runtime)
+                    isEnabled = settings.embeddedRuntimeEnabled && runtime.isSupported() &&
+                        state.phase != EmbeddedRuntime.Phase.DOWNLOADING && state.phase != EmbeddedRuntime.Phase.STARTING
+                }
+            }
+        }
         runtimeButton.setOnClickListener {
-            if (runtime.status.phase == EmbeddedRuntime.Phase.DOWNLOADING) runtime.cancelDownload()
-            else runtime.startDownloadIfNeeded(settings.downloadModelOnMobile || true) // the user pressed the button
-            view.postDelayed({ showRuntime(runtime, runtimeStatus, runtimeButton) }, 600)
-        }
-        // While this page is open, keep the download/runtime line up to date.
-        val ticker = object : Runnable {
-            override fun run() {
-                showRuntime(runtime, runtimeStatus, runtimeButton)
-                if (view.isAttachedToWindow) view.postDelayed(this, 1500)
+            if (!settings.embeddedRuntimeEnabled) {
+                Toast.makeText(context, "Enable SIMON Local first.", Toast.LENGTH_SHORT).show()
+            } else if (!runtime.isSupported()) {
+                Toast.makeText(context, "The local runtime is not available in this build for this device.", Toast.LENGTH_LONG).show()
+            } else if (!runtime.hasModel()) {
+                runtime.startDownloadIfNeeded(settings.downloadModelOnMobile)
+            } else if (runtime.status.phase == EmbeddedRuntime.Phase.RUNNING) {
+                runtime.stop("owner requested stop")
+            } else {
+                runtimeButton.isEnabled = false
+                Thread({
+                    runtime.ensureRunning()
+                    runtimeButton.post {
+                        runtimeButton.isEnabled = true
+                        refreshRuntime(context, settings, runtime, runtimeSwitch, mobileSwitch, runtimeButton, status, localStatus)
+                    }
+                }, "simon-local-start").apply { isDaemon = true; start() }
             }
+            refreshRuntime(context, settings, runtime, runtimeSwitch, mobileSwitch, runtimeButton, status, localStatus)
         }
-        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) { v.post(ticker) }
-            override fun onViewDetachedFromWindow(v: View) { v.removeCallbacks(ticker) }
-        })
 
-        val status = view.findViewById<TextView>(R.id.localStatus)
-        return { refreshStatus(context, settings, view, status); showRuntime(runtime, runtimeStatus, runtimeButton) }
+        return {
+            refreshRuntime(context, settings, runtime, runtimeSwitch, mobileSwitch, runtimeButton, status, localStatus)
+        }
     }
 
-    private fun showRuntime(rt: EmbeddedRuntime, text: TextView, button: MaterialButton) {
-        val s = rt.status
-        val c = text.context
-        val (line, label) = when {
-            !rt.isSupported() -> c.getString(R.string.runtime_unsupported) to null
-            s.phase == EmbeddedRuntime.Phase.DOWNLOADING ->
-                (if (s.percent >= 0) c.getString(R.string.runtime_downloading_percent, s.percent, s.detail)
-                else c.getString(R.string.runtime_downloading, s.detail)) to c.getString(R.string.pause_download)
-            s.phase == EmbeddedRuntime.Phase.RUNNING -> c.getString(R.string.runtime_running) to null
-            s.phase == EmbeddedRuntime.Phase.STARTING -> c.getString(R.string.runtime_starting) to null
-            s.phase == EmbeddedRuntime.Phase.FAILED -> c.getString(R.string.runtime_failed, s.detail) to null
-            rt.hasModel() -> c.getString(R.string.runtime_installed) to null
-            else -> (s.detail.ifBlank { c.getString(R.string.runtime_not_downloaded) }) to c.getString(R.string.download_embedded_model)
-        }
-        text.text = line
-        button.visibility = if (label == null) View.GONE else View.VISIBLE
-        if (label != null) button.text = label
-    }
-
-    private fun refreshStatus(context: Context, settings: Settings, view: View, status: TextView) {
-        val profile = settings.modelsInOrder().firstOrNull { Endpoints.secure(it.baseUrl) && Endpoints.isLoopback(it.baseUrl) }
-        if (profile == null) {
-            status.setText(R.string.local_none)
-            return
-        }
-        status.setText(R.string.local_checking)
-        val manager = LocalServerManager(context, settings)
-        Thread({
-            val state = manager.health(profile.baseUrl, 1000)
-            val text = when (state) {
-                ServerHealth.State.OK -> context.getString(R.string.local_running, profile.name)
-                ServerHealth.State.LOADING -> context.getString(R.string.local_loading, profile.name)
-                ServerHealth.State.DOWN ->
-                    context.getString(R.string.local_down, profile.name)
+    private fun refreshRuntime(
+        context: Context,
+        settings: Settings,
+        runtime: EmbeddedRuntime,
+        enabledSwitch: MaterialSwitch,
+        mobileSwitch: MaterialSwitch,
+        button: MaterialButton,
+        status: TextView,
+        localStatus: TextView,
+    ) {
+        val enabled = settings.embeddedRuntimeEnabled
+        enabledSwitch.isChecked = enabled
+        mobileSwitch.isEnabled = enabled
+        button.isEnabled = enabled && runtime.isSupported() && runtime.status.phase != EmbeddedRuntime.Phase.DOWNLOADING && runtime.status.phase != EmbeddedRuntime.Phase.STARTING
+        button.text = runtimeButtonText(runtime)
+        status.text = when {
+            !enabled -> "SIMON Local is disabled."
+            !runtime.isSupported() -> "This build does not contain the local runtime binary for this device."
+            runtime.hasModel() -> when (runtime.status.phase) {
+                EmbeddedRuntime.Phase.RUNNING -> "On-device model is running. It will unload after inactivity to free memory."
+                EmbeddedRuntime.Phase.STARTING -> "Starting the on-device model…"
+                EmbeddedRuntime.Phase.FAILED -> runtime.status.detail.ifBlank { "The local model failed to start." }
+                else -> "On-device model is downloaded and ready. It is stored in SIMON's private phone storage."
             }
-            view.post { status.text = text }
-        }, "jarvis-status").apply { isDaemon = true }.start()
+            else -> runtime.status.detail.ifBlank { "The local model is not downloaded yet (approximately 1 GB). Download only when you choose." }
+        }
+        localStatus.text = "Local AI runs on this phone. No separate PC, Termux installation or LAN server is required."
     }
 
-    private fun modeText(mode: AiMode) = when (mode) {
+    private fun runtimeButtonText(runtime: EmbeddedRuntime): String = when {
+        !runtime.isSupported() -> "Local runtime unavailable"
+        runtime.status.phase == EmbeddedRuntime.Phase.DOWNLOADING -> "Downloading model…"
+        runtime.status.phase == EmbeddedRuntime.Phase.STARTING -> "Starting local model…"
+        !runtime.hasModel() -> "Download on-device model"
+        runtime.status.phase == EmbeddedRuntime.Phase.RUNNING -> "Stop local model"
+        else -> "Start local model"
+    }
+
+    private fun modeHintFor(mode: AiMode) = when (mode) {
         AiMode.AUTO -> R.string.mode_auto_hint
         AiMode.ONLINE -> R.string.mode_online_hint
         AiMode.OFFLINE -> R.string.mode_offline_hint

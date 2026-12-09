@@ -1,6 +1,7 @@
 package com.jarvis.assistant.runtime
 
 import android.content.Context
+import android.app.ActivityManager
 import android.os.SystemClock
 import android.util.Log
 import com.jarvis.assistant.Settings
@@ -152,6 +153,15 @@ class EmbeddedRuntime private constructor(context: Context) {
         if (health() == ServerHealth.State.OK) { if (status.phase != Phase.RUNNING) set(Status(Phase.RUNNING)); return true }
         val bin = binary() ?: run { set(Status(Phase.NO_BINARY, "This build has no on-device runtime.")); return false }
         if (!hasModel()) { set(Status(Phase.NO_MODEL, status.detail)); return false }
+        val memoryInfo = ActivityManager.MemoryInfo()
+        app.getSystemService(ActivityManager::class.java)?.getMemoryInfo(memoryInfo)
+        if ((memoryInfo.availMem > 0L && memoryInfo.availMem < MIN_FREE_MEMORY_BYTES) || memoryInfo.lowMemory) {
+            set(Status(
+                Phase.FAILED,
+                "SIMON Local is waiting for more free memory. Close unused apps and try again; your downloaded model is safe.",
+            ))
+            return false
+        }
         val child = synchronized(lock) {
             if (owners.isEmpty()) return false
             if (RuntimePolicy.giveUp(crashes)) {
@@ -184,8 +194,15 @@ class EmbeddedRuntime private constructor(context: Context) {
         set(Status(Phase.STARTING, "Starting the on-device model"))
         socketFile?.delete()
         val socket = File(app.filesDir, "model-${UUID.randomUUID()}.sock")
+        val memoryInfo = ActivityManager.MemoryInfo()
+        app.getSystemService(ActivityManager::class.java)?.getMemoryInfo(memoryInfo)
+        val totalRamMb = memoryInfo.totalMem / (1024L * 1024L)
         val cmd = listOf(bin.path) + RuntimeConfig.args(
-            modelFile().path, socket.path, apiKey(), RuntimeConfig.threadsFor(Runtime.getRuntime().availableProcessors()),
+            modelFile().path,
+            socket.path,
+            apiKey(),
+            RuntimeConfig.threadsFor(Runtime.getRuntime().availableProcessors(), totalRamMb),
+            RuntimeConfig.contextFor(totalRamMb),
         )
         return try {
             val pb = ProcessBuilder(cmd).redirectErrorStream(true).directory(app.filesDir)
@@ -304,6 +321,7 @@ class EmbeddedRuntime private constructor(context: Context) {
         private const val TAG = "EmbeddedRuntime"
         private const val START_WAIT_MS = 45_000L
         private const val CHECK_EVERY_MS = 15_000L
+        private const val MIN_FREE_MEMORY_BYTES = 1_200L * 1024L * 1024L
 
         @Volatile private var instance: EmbeddedRuntime? = null
 

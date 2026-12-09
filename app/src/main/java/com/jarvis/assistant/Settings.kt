@@ -21,19 +21,14 @@ data class ProviderPreset(
     val needsKey: Boolean,
 )
 
+@Suppress("java:S5332") // The HTTP endpoint is loopback-only and bound to the app's private runtime socket.
 val PROVIDERS = listOf(
-    ProviderPreset("anthropic", "Claude (Anthropic)", ApiKind.ANTHROPIC, "https://api.anthropic.com", "claude-opus-5-5", true),
     ProviderPreset("openai", "OpenAI", ApiKind.OPENAI_COMPATIBLE, "https://api.openai.com/v1", "gpt-5", true),
-    ProviderPreset("lmstudio", "LM Studio (local)", ApiKind.OPENAI_COMPATIBLE, "https://192.168.1.100:1234/v1", "local-model", false),
-    ProviderPreset("ollama", "Ollama (local)", ApiKind.OPENAI_COMPATIBLE, "https://192.168.1.100:11434/v1", "qwen2.5:14b", false),
-    ProviderPreset("openrouter", "OpenRouter", ApiKind.OPENAI_COMPATIBLE, "https://openrouter.ai/api/v1", "anthropic/claude-opus-5-5", true),
-    // "auto": Jarvis picks the newest supported Gemini model for the key (see GeminiModels); a model ID can still be typed.
-    ProviderPreset("gemini", "Google Gemini", ApiKind.OPENAI_COMPATIBLE, "https://generativelanguage.googleapis.com/v1beta/openai", "auto", true),
-    ProviderPreset("groq", "Groq", ApiKind.OPENAI_COMPATIBLE, "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile", true),
-    ProviderPreset("custom", "Custom (OpenAI-compatible)", ApiKind.OPENAI_COMPATIBLE, "https://localhost:8080/v1", "", false),
+    // Legacy provider ID retained for settings migration; this slot now maps to SIMON's private on-device runtime.
+    ProviderPreset("lmstudio", "SIMON Local (on this phone)", ApiKind.OPENAI_COMPATIBLE, "http://127.0.0.1/v1", "qwen2.5-1.5b-instruct", false),
 )
 
-/** A model the user has saved. Several can exist; one is primary, the rest are fallbacks in order. */
+/** One of the two saved AI connections. SIMON routes between OpenAI and the on-device SIMON Local runtime automatically. */
 data class ModelProfile(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
@@ -44,14 +39,14 @@ data class ModelProfile(
     val effort: String = "medium",
     internal val runtimeClient: OkHttpClient? = null,
 ) {
-    val preset get() = PROVIDERS.firstOrNull { it.id == providerId } ?: PROVIDERS.last()
+    val preset get() = PROVIDERS.firstOrNull { it.id == providerId } ?: PROVIDERS.first()
     fun toConfig(): ProviderConfig {
         val fixed = preset.needsKey
         val url = if (fixed) preset.defaultBaseUrl else baseUrl
         val key = when {
             fixed && !Endpoints.sameOrigin(baseUrl, url) -> ""
-            !fixed && providerId != "custom" -> ""
-            else -> apiKey
+            fixed || providerId == "lmstudio" -> apiKey
+            else -> ""
         }
         return ProviderConfig(preset, url, key, model, if (preset.kind == ApiKind.ANTHROPIC) effort else "", runtimeClient)
     }
@@ -159,8 +154,20 @@ class Settings(context: Context) {
 
     fun profiles(): List<ModelProfile> {
         migrateLegacyProvider()
-        val arr = JSONArray(prefs.getString("profiles", "[]"))
-        return (0 until arr.length()).map { ModelProfile.fromJson(arr.getJSONObject(it)) }
+        val arr = runCatching { JSONArray(prefs.getString("profiles", "[]")) }.getOrElse { JSONArray() }
+        val supported = PROVIDERS.map { it.id }.toSet()
+        return (0 until arr.length()).mapNotNull { index ->
+            runCatching { ModelProfile.fromJson(arr.getJSONObject(index)) }.getOrNull()
+        }.filter { it.providerId in supported }.map { profile ->
+            if (profile.providerId != "lmstudio") profile
+            else profile.copy(
+                // Migrate former external LM Studio entries to SIMON's private on-device runtime.
+                // The old computer/LAN address and optional server key are deliberately discarded.
+                baseUrl = "http://127.0.0.1/v1",
+                apiKey = "",
+                model = com.jarvis.assistant.runtime.RuntimeConfig.MODEL_NAME,
+            )
+        }
     }
 
     var primaryId: String?
@@ -177,11 +184,11 @@ class Settings(context: Context) {
     }
 
     fun saveProfile(profile: ModelProfile) {
-        val all = profiles().toMutableList()
-        val i = all.indexOfFirst { it.id == profile.id }
-        if (i >= 0) all[i] = profile else all += profile
+        require(profile.providerId in PROVIDERS.map { it.id }) { "Choose OpenAI or LM Studio." }
+        // Keep one connection per provider: one primary and one fallback, never a long provider catalogue.
+        val all = profiles().filterNot { it.id == profile.id || it.providerId == profile.providerId } + profile
         writeProfiles(all)
-        if (all.size == 1) primaryId = profile.id
+        if (all.size == 1 || primaryId == null) primaryId = profile.id
     }
 
     fun deleteProfile(id: String) {
@@ -215,12 +222,13 @@ class Settings(context: Context) {
     // ---- Voice ----
 
     /**
-     * "kokoro" (natural on-device neural voice), "system" (Android text-to-speech), or the id of a
-     * cloud voice in [CLOUD_VOICES] ("openai", "gemini", "elevenlabs", "fish", "custom").
+     * "kokoro" (natural on-device neural voice), or the id of an explicitly selected non-Google
+     * cloud voice ("openai", "elevenlabs", "fish", "custom").
      */
     var voiceEngine: String
-        get() = prefs.getString("voice_engine", "kokoro")!!
-        set(v) = prefs.edit().putString("voice_engine", v).apply()
+        // Migrate legacy "system" selections to Kokoro; SIMON never uses Android/Google system TTS.
+        get() = prefs.getString("voice_engine", "kokoro")!!.let { if (it == "system" || it == "gemini") "kokoro" else it }
+        set(v) = prefs.edit().putString("voice_engine", if (v == "system" || v == "gemini") "kokoro" else v).apply()
 
     var kokoroSpeaker: Int
         get() = prefs.getInt("kokoro_sid", KOKORO_VOICES.first().sid)
@@ -325,7 +333,7 @@ class Settings(context: Context) {
 
     // ---- On-device model runtime (llama-server shipped inside the app) ----
 
-    /** Use the model server that ships inside the app. Turn off to rely on Termux or cloud models only. */
+    /** Use SIMON's private on-device model server. The model is downloaded only after owner action. */
     var embeddedRuntimeEnabled: Boolean
         get() = prefs.getBoolean("embedded_runtime", true)
         set(v) = prefs.edit().putBoolean("embedded_runtime", v).apply()

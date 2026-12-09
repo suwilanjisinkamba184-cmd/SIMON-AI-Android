@@ -11,19 +11,18 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Online / offline / automatic routing between cloud providers and the local model, with a circuit breaker so a dead
- * provider is skipped instead of waited on, and with the local server started on demand.
+ * provider is skipped instead of waited on, and with the bundled runtime started on demand.
  */
 class AiRouter(
     private val context: Context,
     private val settings: Settings,
-    private val server: LocalServerManager,
     private val memory: () -> MemoryStore?,
     private val runtime: EmbeddedRuntime? = null,
 ) : ModelGate {
     private val breaker = CircuitBreaker(SystemClock::elapsedRealtime)
     private val startingInBackground = AtomicBoolean(false)
 
-    /** The model server that ships inside the app, as a profile. It is tried before the user's own local profiles. */
+    /** The model runtime that ships inside the app, represented as a provider profile. */
     private fun builtin(): ModelProfile? {
         val rt = runtime ?: return null
         if (!settings.embeddedRuntimeEnabled || !rt.isSupported()) return null
@@ -36,7 +35,12 @@ class AiRouter(
     override fun plan(task: String, kind: TaskKind): List<ModelProfile> {
         val embedded = builtin()
         if (settings.aiMode == AiMode.OFFLINE) return listOfNotNull(embedded)
-        val saved = settings.modelsInOrder().filter { it.id != RuntimeConfig.BUILTIN_PROFILE_ID }.let { if (settings.fallbackEnabled) it else it.take(1) }
+        val saved = settings.profiles()
+            // The former LM Studio slot is now a settings alias for the bundled on-device runtime.
+            // Never send requests to a second computer or create a duplicate local endpoint profile.
+            .filter { it.id != RuntimeConfig.BUILTIN_PROFILE_ID && it.providerId != "lmstudio" }
+            .sortedBy { if (it.providerId == "openai") 0 else 1 }
+            .let { if (settings.fallbackEnabled || settings.aiMode == AiMode.OFFLINE) it else it.take(1) }
         val all = listOfNotNull(embedded) + saved
         val byId = all.associateBy { it.id }
         val candidates = all.map { Candidate(it.id, Endpoints.isLocal(it.baseUrl)) }
@@ -46,12 +50,17 @@ class AiRouter(
 
     override fun ready(profile: ModelProfile, hasAlternative: Boolean, status: (String) -> Unit): Boolean {
         if (profile.runtimeClient != null) return builtinReady(hasAlternative, status)
-        if (settings.aiMode == AiMode.OFFLINE || !Endpoints.secure(profile.toConfig().baseUrl)) {
-            status("This model needs a trusted HTTPS address and an online mode.")
+        if (settings.aiMode == AiMode.OFFLINE) {
+            status("Offline mode uses only SIMON Local on this phone.")
             return false
         }
-        if (!Endpoints.isLoopback(profile.baseUrl)) return true
-        return server.prepare(profile.baseUrl, hasAlternative, status)
+        if (!Endpoints.secure(profile.toConfig().baseUrl)) {
+            status("OpenAI requires a secure HTTPS connection.")
+            return false
+        }
+        // The only selectable cloud provider is OpenAI. The on-device runtime is handled above.
+        // Never start Termux, a desktop server or a LAN endpoint from the Android app.
+        return true
     }
 
     override fun report(profile: ModelProfile, ok: Boolean) {
@@ -67,15 +76,7 @@ class AiRouter(
     private fun builtinReady(hasAlternative: Boolean, status: (String) -> Unit): Boolean {
         val rt = runtime ?: return false
         if (!rt.hasModel()) {
-            if (settings.aiMode == AiMode.OFFLINE) {
-                status("Download the on-device model in Settings to use Offline mode.")
-                return false
-            }
-            // Only download it unasked when it is the only brain Jarvis has; as a fallback it waits until it is wanted.
-            if (!hasCloudModel()) {
-                rt.startDownloadIfNeeded(settings.downloadModelOnMobile)
-                status(rt.status.detail.ifBlank { "The on-device model is still downloading." })
-            }
+            status("The on-device model is not installed. Open Settings and choose Download on-device model; SIMON will not download a large model without your action.")
             return false
         }
         if (rt.health() == ServerHealth.State.OK) { rt.touch(); return true }
@@ -105,6 +106,6 @@ class AiRouter(
             val d = rt.status.detail
             if (d.isNotBlank()) return d
         }
-        return server.explainFailure()
+        return "SIMON Local is not ready. Check the on-device model in Settings."
     }
 }

@@ -37,7 +37,6 @@ import com.jarvis.assistant.agent.RateLimited
 import com.jarvis.assistant.ai.AiMode
 import com.jarvis.assistant.ai.AiRouter
 import com.jarvis.assistant.ai.Endpoints
-import com.jarvis.assistant.ai.LocalServerManager
 import com.jarvis.assistant.ai.LocalWarmup
 import com.jarvis.assistant.ai.TaskKind
 import com.jarvis.assistant.memory.MemoryStore
@@ -96,9 +95,8 @@ class JarvisService : Service() {
 
     // The assistant's brain. Created on first use so starting the service stays cheap.
     private val memoryStore by lazy { MemoryStore.get(this) }
-    private val localServer by lazy { LocalServerManager(this, settings) }
     private val runtime by lazy { EmbeddedRuntime.get(this) }
-    private val aiRouter by lazy { AiRouter(this, settings, localServer, { runCatching { memoryStore }.getOrNull() }, runtime) }
+    private val aiRouter by lazy { AiRouter(this, settings, { runCatching { memoryStore }.getOrNull() }, runtime) }
     @Volatile private var prestarting = false
 
     // ---- Tasks: what is running, what was cancelled, what must not run twice ----
@@ -197,7 +195,7 @@ class JarvisService : Service() {
         settings = Settings(this)
         speaker = Speaker(this)
         voice = VoiceInput(this) { onWakeWord() }
-        voice.customWakePhrase = settings.customWakePhrase
+        voice.customWakePhrase = settings.wakePromptPhrase
         voice.onMicProblem = { problem, _ -> onMicProblem(problem) }
         runCatching { setupRuntime() }.onFailure { Log.w(TAG, "runtime setup skipped", it) }
         google = CommandListener(this)
@@ -242,7 +240,7 @@ class JarvisService : Service() {
             }
             ACTION_RUN -> intent.getStringExtra(EXTRA_TASK)?.let { runTask(it) }
             ACTION_WAKE_SETTINGS -> {
-                voice.customWakePhrase = settings.customWakePhrase
+                voice.customWakePhrase = settings.wakePromptPhrase
                 if (state == State.IDLE && voice.hasWakeWord && settings.wakeWordEnabled) {
                     update("Say \"${settings.wakePromptPhrase}\"")
                 }
@@ -263,16 +261,13 @@ class JarvisService : Service() {
         }
     }
 
-    /** Wires up the on-device runtime: progress text, and the first-time model download (Wi-Fi unless you allowed mobile data). */
+    /** Wires up the on-device runtime. Large model downloads are started only by an explicit owner action in Settings. */
     private fun setupRuntime() {
         runtime.attach(this)
         if (!settings.embeddedRuntimeEnabled) return
         runtime.onStatus = { s -> main.post { onRuntimeStatus(s) } }
-        // The on-device model (about 1 GB) is fetched in the background only when it is the only brain Jarvis has. With
-        // a cloud model saved it is a fallback, downloaded from Settings when wanted.
-        if (runtime.isSupported() && settings.aiMode != AiMode.OFFLINE && !aiRouter.hasCloudModel()) {
-            runtime.startDownloadIfNeeded(settings.downloadModelOnMobile)
-        }
+        // Never download the ~1 GB language model during service startup. The owner must press
+        // Download on-device model in Settings; mobile-data use is a separate opt-in.
     }
 
     private fun onRuntimeStatus(s: EmbeddedRuntime.Status) {
@@ -506,8 +501,13 @@ class JarvisService : Service() {
         earlier: List<Pair<String, String>>,
         id: Int
     ): AgentResult {
-        // Which models, in which order, depends on the mode (auto / online / offline) and on what is reachable right now.
-        val models = aiRouter.plan(task, TaskKind.CHAT)
+        // Which models, in which order, depends on reachability. A routing failure is a task error, not a service crash.
+        val models = try {
+            aiRouter.plan(task, TaskKind.CHAT)
+        } catch (e: Exception) {
+            Log.e(TAG, "could not prepare chat model routes", e)
+            return AgentResult(false, "SIMON couldn't prepare an AI connection. Check the model settings and try again.")
+        }
         if (models.isEmpty()) {
             return AgentResult(
                 false,
@@ -531,12 +531,19 @@ class JarvisService : Service() {
                 continue
             }
 
-            // For the on-phone model this checks that the server answers and starts it through Termux if it does not.
-            val usable = aiRouter.ready(profile, hasAlternative = index < models.lastIndex) { text ->
-                main.post { if (!isStale(id) && !destroyed) update(text) }
+            // Readiness checks can fail too (for example, a local runtime or network exception).
+            val usable = try {
+                aiRouter.ready(profile, hasAlternative = index < models.lastIndex) { text ->
+                    main.post { if (!isStale(id) && !destroyed) update(text) }
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "model readiness failed for ${profile.name}", e)
+                note(describeModelFailure(profile.name, e))
+                false
             }
             if (!usable) {
-                note(if (Endpoints.isLoopback(profile.baseUrl)) aiRouter.localFailureHint() else "${profile.name} isn't reachable")
+                note(if (Endpoints.isLoopback(profile.baseUrl)) aiRouter.localFailureHint()
+                    else "${profile.name} isn't reachable. Check the server address and network.")
                 continue
             }
 
@@ -567,7 +574,7 @@ class JarvisService : Service() {
                 streamerFor = streamer?.let { id to it }
                 history.step(id, "Requested an answer from ${profile.name}.")
                 val turn = try {
-                    if (locked || isStale(id) || (settings.aiMode == AiMode.OFFLINE && profile.runtimeClient == null)) return AgentResult(false, "Task stopped.")
+                    if (locked || isStale(id) || (settings.aiMode == AiMode.OFFLINE && !Endpoints.isLocal(config.baseUrl))) return AgentResult(false, "Task stopped.")
                     session.send(message, emptyList()) { delta -> streamer?.onDelta(delta) }
                 } finally {
                     if (activeSession === session) activeSession = null
@@ -587,7 +594,7 @@ class JarvisService : Service() {
                 dropStreamer()
 
                 note(turn.stopNote ?: "${profile.name} returned an empty reply")
-            } catch (e: Throwable) {
+            } catch (e: Exception) {
                 history.step(id, "The model request failed.")
                 if (isStale(id)) {
                     return AgentResult(false, "Okay, I stopped.")
@@ -596,13 +603,31 @@ class JarvisService : Service() {
                 aiRouter.report(profile, false)
                 Log.e(TAG, "chat failed with ${profile.name}", e)
                 if (e is RateLimited) limitMessage = e.message
-                note(e.message ?: "Connection failed")
+                note(if (e is RateLimited) e.message.orEmpty() else describeModelFailure(profile.name, e))
             }
         }
 
         return AgentResult(
-            false, limitMessage ?: "I couldn't reach any of your AI models. $lastError"
+            false, limitMessage ?: if (lastError.isNotBlank())
+                "I couldn't connect to an available AI model. $lastError"
+            else "I couldn't connect to an available AI model. Check your internet connection or local server."
         )
+    }
+
+    private fun describeModelFailure(name: String, error: Exception): String {
+        val message = error.message.orEmpty()
+        return when {
+            error is java.net.UnknownHostException -> "$name address could not be found. Check the server address and network."
+            error is java.net.ConnectException || message.contains("failed to connect", true) ->
+                "$name is not reachable. Check that the server is running and your phone is on the same Wi-Fi network."
+            error is java.net.SocketTimeoutException || message.contains("timeout", true) ->
+                "$name took too long to respond. Try again or use a smaller model."
+            message.contains("HTTP 401") || message.contains("HTTP 403") ->
+                "$name rejected the API key. Check the key and access settings."
+            message.contains("HTTP 404") ->
+                "$name could not find that model or API endpoint. Check the model ID and server URL."
+            else -> "$name: ${message.take(180).ifBlank { error.javaClass.simpleName }}"
+        }
     }
 
     /**

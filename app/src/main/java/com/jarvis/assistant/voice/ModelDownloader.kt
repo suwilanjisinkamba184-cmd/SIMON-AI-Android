@@ -15,13 +15,21 @@ object ModelDownloader {
 
     /** The "Hey Jarvis" keyword model: a 17 MB download, of which only ~5 MB of int8 files are kept. */
     fun downloadWakeWord(context: Context, progress: (Int) -> Unit) {
-        download(context, WakeModel.URL, WakeModel.dir(context), progress, ::openTarBz2)
+        download(
+            context, WakeModel.URL, WakeModel.dir(context), progress, ::openTarBz2,
+            validate = ::hasWakeWordFiles,
+            validationMessage = "The wake-word model is incomplete. Please retry the download.",
+        )
         prune(WakeModel.dir(context), WakeModel.KEEP_FILES)
     }
 
     /** Offline speech recognition for commands (57 MB download). */
     fun downloadSpeech(context: Context, progress: (Int) -> Unit) {
-        download(context, SpeechModel.URL, SpeechModel.dir(context), progress, ::openTarBz2)
+        download(
+            context, SpeechModel.URL, SpeechModel.dir(context), progress, ::openTarBz2,
+            validate = ::hasSpeechFiles,
+            validationMessage = "The offline speech model is incomplete. Please retry the download.",
+        )
         prune(SpeechModel.dir(context), SpeechModel.KEEP_FILES)
     }
 
@@ -29,9 +37,25 @@ object ModelDownloader {
     internal fun prune(dir: File, keep: Set<String>) =
         dir.walkBottomUp().filter { it != dir && it.name !in keep }.forEach { it.delete() }
 
-    /** The ~100 MB Kokoro voice. */
-    fun downloadKokoro(context: Context, progress: (Int) -> Unit) =
-        download(context, Kokoro.MODEL_URL, Kokoro.modelDir(context), progress, ::openTarBz2)
+    /** The on-device Kokoro voice. Installation is accepted only when every runtime file is present. */
+    fun downloadKokoro(context: Context, progress: (Int) -> Unit) {
+        val target = Kokoro.modelDir(context)
+        download(context, Kokoro.MODEL_URL, target, progress, ::openTarBz2, ::hasKokoroFiles)
+    }
+
+    internal fun hasWakeWordFiles(dir: File): Boolean =
+        WakeModel.KEEP_FILES.all { name -> File(dir, name).let { it.isFile && it.length() > 0L } }
+
+    internal fun hasSpeechFiles(dir: File): Boolean =
+        SpeechModel.KEEP_FILES.all { name -> File(dir, name).let { it.isFile && it.length() > 0L } }
+
+    /** Verify the complete file contract used by sherpa-onnx before enabling offline speech. */
+    internal fun hasKokoroFiles(dir: File): Boolean {
+        val required = listOf("model.int8.onnx", "voices.bin", "tokens.txt")
+        if (required.any { name -> File(dir, name).let { !it.isFile || it.length() == 0L } }) return false
+        val espeak = File(dir, "espeak-ng-data")
+        return espeak.isDirectory && espeak.walkTopDown().any { it.isFile && it.length() > 0L }
+    }
 
     private fun download(
         context: Context,
@@ -39,9 +63,18 @@ object ModelDownloader {
         target: File,
         progress: (Int) -> Unit,
         open: (InputStream) -> ArchiveInputStream<*>,
+        validate: ((File) -> Boolean)? = null,
+        validationMessage: String = "The downloaded voice model is incomplete. Please retry the download.",
     ) {
         val tmp = File(context.cacheDir, target.name + ".download")
-        OkHttpClient().newCall(Request.Builder().url(url).build()).execute().use { resp ->
+        tmp.delete()
+        val client = OkHttpClient.Builder()
+            .connectTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(2, java.util.concurrent.TimeUnit.MINUTES)
+            .callTimeout(20, java.util.concurrent.TimeUnit.MINUTES)
+            .retryOnConnectionFailure(true)
+            .build()
+        client.newCall(Request.Builder().url(url).build()).execute().use { resp ->
             if (!resp.isSuccessful) throw IOException("Download failed: HTTP ${resp.code}")
             val body = resp.body ?: throw IOException("Empty download")
             val total = body.contentLength()
@@ -63,7 +96,7 @@ object ModelDownloader {
             }
         }
         try {
-            unpack(tmp, target, open)
+            unpack(tmp, target, open, validate, validationMessage)
         } finally {
             tmp.delete()
         }
@@ -71,7 +104,13 @@ object ModelDownloader {
     }
 
     /** Unpacks [file] into [target], dropping the archive's top-level folder. */
-    internal fun unpack(file: File, target: File, open: (InputStream) -> ArchiveInputStream<*>) {
+    internal fun unpack(
+        file: File,
+        target: File,
+        open: (InputStream) -> ArchiveInputStream<*>,
+        validate: ((File) -> Boolean)? = null,
+        validationMessage: String = "The downloaded voice model is incomplete. Please retry the download.",
+    ) {
         // Unpack next to the target, then swap in, so a failed unpack never leaves a half-installed model.
         val staging = File(target.parentFile, target.name + ".new").apply { deleteRecursively(); mkdirs() }
         val root = staging.canonicalPath + File.separator
@@ -91,8 +130,19 @@ object ModelDownloader {
                     }
                 }
             }
-            target.deleteRecursively()
-            if (!staging.renameTo(target)) throw IOException("Could not install model")
+            if (validate != null && !validate(staging)) {
+                throw IOException(validationMessage)
+            }
+            val backup = File(target.parentFile, target.name + ".old")
+            backup.deleteRecursively()
+            if (target.exists() && !target.renameTo(backup)) {
+                throw IOException("Could not preserve the previous model installation.")
+            }
+            if (!staging.renameTo(target)) {
+                if (backup.exists()) backup.renameTo(target)
+                throw IOException("Could not install model")
+            }
+            backup.deleteRecursively()
         } finally {
             staging.deleteRecursively()
         }

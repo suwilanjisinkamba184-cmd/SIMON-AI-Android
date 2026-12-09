@@ -1,11 +1,12 @@
 package com.jarvis.assistant.voice
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import com.jarvis.assistant.CLOUD_VOICES
 import com.jarvis.assistant.Settings
 import com.jarvis.assistant.ai.AiMode
 import com.jarvis.assistant.ai.Endpoints
-import com.jarvis.assistant.persona.ReplyLanguage
 
 interface VoiceEngine {
     /** Speak [text], replacing anything currently being said. [onDone] runs on the main thread. */
@@ -14,109 +15,107 @@ interface VoiceEngine {
 }
 
 /**
- * The voice Jarvis talks with: a cloud voice or Kokoro when one is selected and available,
- * otherwise Android's built-in voice. If a cloud voice fails (no internet, bad key), that sentence
- * is spoken locally instead, so Jarvis never goes silent. Settings are read on every call.
+ * SIMON's speech output. Kokoro is the only local speech engine; Android system TTS is never used.
+ * Optional non-Google cloud voices may be selected explicitly. If cloud speech fails, SIMON falls
+ * back to local Kokoro. If Kokoro is unavailable, the failure is exposed to the UI rather than
+ * silently switching to a system engine.
  */
 class Speaker(context: Context, private val offlineOnly: Boolean = false) {
     private val app = context.applicationContext
     private val settings = Settings(app)
-    private val system by lazy { SystemVoice(app) }
     private val cloud by lazy { CloudVoice() }
-    private var usedSystem = false
-    private var speakingWithSystem = false
-    private var speakingWithKokoro = false
-    val playbackFailed get() = (speakingWithSystem && system.playbackFailed) || (speakingWithKokoro && Kokoro.lastError != null)
-    val canSpeakOffline get() = kokoroReady
     private var usedCloud = false
+    private var speakingWithKokoro = false
+    @Volatile private var playbackFailedState = false
     private var configurationError: String? = null
-    /** Whether the current speech can report its loudness (everything except Android's voice). */
     @Volatile private var measurable = false
 
-    val usingKokoro get() = settings.voiceEngine == "kokoro" && kokoroReady
-
     private val kokoroReady get() = Kokoro.isInstalled(app) && !Kokoro.failed
+    val usingKokoro get() = kokoroReady && settings.voiceEngine == "kokoro"
+    val canSpeakOffline get() = kokoroReady
+    val playbackFailed get() = playbackFailedState
 
-    /** The cloud voice's settings, or null if a cloud voice isn't selected or has no key yet. */
-    private fun cloudConfig() = CLOUD_VOICES.firstOrNull { it.id == settings.voiceEngine }?.let { preset ->
-        settings.cloudVoice(preset.id).takeIf { !preset.needsKey || it.apiKey.isNotBlank() }
-    }
+    private fun cloudConfig() = CLOUD_VOICES
+        .firstOrNull { it.id == settings.voiceEngine && it.id != "gemini" }
+        ?.let { preset -> settings.cloudVoice(preset.id).takeIf { !preset.needsKey || it.apiKey.isNotBlank() } }
 
-    /** The last problem with the chosen voice, for Settings. */
     val lastError: String?
-        get() = configurationError ?: if (cloudConfig() != null || settings.voiceEngine in CLOUD_VOICES.map { it.id }) cloud.lastError else Kokoro.lastError
+        get() = configurationError
+            ?: if (cloudConfig() != null || settings.voiceEngine in CLOUD_VOICES.map { it.id } && settings.voiceEngine != "gemini") {
+                cloud.lastError
+            } else {
+                Kokoro.lastError
+            }
 
     fun speak(text: String, onDone: () -> Unit = {}) {
-        val config = cloudConfig()
         configurationError = null
-        speakingWithSystem = false
         speakingWithKokoro = false
-        if (offlineOnly) {
-            if (kokoroReady) {
-                speakingWithKokoro = true
-                Kokoro.speak(app, text, settings.kokoroSpeaker, settings.voiceSpeed, onDone)
-            }
-            else android.os.Handler(android.os.Looper.getMainLooper()).post(onDone)
-        } else if (settings.aiMode == AiMode.OFFLINE) {
-            // No cloud voice offline, but never silence either: Kokoro, or Android's own voice when Kokoro can't speak.
-            speakLocally(text, onDone)
-        } else if (config != null && Endpoints.secure(config.baseUrl)) {
+        playbackFailedState = false
+        val config = if (offlineOnly || settings.aiMode == AiMode.OFFLINE) null else cloudConfig()
+        if (config != null && Endpoints.secure(config.baseUrl)) {
             usedCloud = true
             measurable = true
             cloud.speak(config, text, settings.voiceSpeed, onDone) { speakLocally(text, onDone) }
         } else {
-            if (config != null) configurationError = "Update the voice server address to use HTTPS."
+            if (config != null) configurationError = "The selected voice server must use HTTPS. Using local Kokoro instead."
             speakLocally(text, onDone)
         }
     }
 
     private fun speakLocally(text: String, onDone: () -> Unit) {
-        if (offlineOnly) { speak(text, onDone); return }
-        // Kokoro when chosen, or as the fallback for a cloud voice; otherwise Android's voice.
-        if (kokoroReady && settings.voiceEngine != "system") {
-            measurable = true
-            speakingWithKokoro = true
-            // If Kokoro fails on this sentence (it could not load, or ran out of memory), Android's voice says it instead.
-            Kokoro.speak(app, text, settings.kokoroSpeaker, settings.voiceSpeed, onDone) { speakWithSystem(text, onDone) }
-        } else {
-            speakWithSystem(text, onDone)
+        if (!kokoroReady) {
+            val localError = Kokoro.lastError
+                ?: "Kokoro voice is not ready. Download or repair the local voice model in Settings."
+            configurationError = listOfNotNull(configurationError, cloud.lastError, localError).distinct().joinToString("\n")
+            playbackFailedState = true
+            speakingWithKokoro = false
+            Handler(Looper.getMainLooper()).post(onDone)
+            return
+        }
+        measurable = true
+        speakingWithKokoro = true
+        Kokoro.speak(
+            app,
+            text,
+            settings.kokoroSpeaker,
+            settings.voiceSpeed,
+            onDone,
+        ) {
+            val localError = Kokoro.lastError
+                ?: "Kokoro could not generate speech. No Android system TTS fallback is configured."
+            configurationError = listOfNotNull(configurationError, localError).distinct().joinToString("\n")
+            playbackFailedState = true
+            speakingWithKokoro = false
+            Handler(Looper.getMainLooper()).post(onDone)
         }
     }
 
-    private fun speakWithSystem(text: String, onDone: () -> Unit) {
-        usedSystem = true
-        speakingWithKokoro = false
-        speakingWithSystem = true
-        measurable = false
-        // Replies are in English, so read them with an English voice whatever the phone's language is.
-        system.locale = java.util.Locale.forLanguageTag(ReplyLanguage.englishTag())
-        system.speak(text, onDone)
+    /** Prepare the next local sentence while the current sentence is being played. */
+    private fun shouldPrepareLocally(): Boolean {
+        if (offlineOnly || settings.aiMode == AiMode.OFFLINE) return true
+        val config = cloudConfig() ?: return true
+        return !Endpoints.secure(config.baseUrl)
     }
 
-    /**
-     * Says that [text] will be spoken straight after the current speech, so the voice can make it
-     * meanwhile. Only Kokoro uses this; the other voices start quickly enough without it.
-     */
     fun prepare(text: String) {
-        if (cloudConfig() == null && kokoroReady && settings.voiceEngine != "system") {
+        if (kokoroReady && shouldPrepareLocally()) {
             Kokoro.prepare(app, text, settings.kokoroSpeaker, settings.voiceSpeed)
         }
     }
 
-    /** Load the voice now so the next reply starts without delay. */
-    fun warmUp() { if (usingKokoro) Kokoro.warmUp(app) }
-
-    fun stop() {
-        Kokoro.stop() // stops the shared speaker output, whichever voice is using it
-        if (usedCloud) cloud.stop()
-        if (usedSystem) system.stop()
+    fun warmUp() {
+        if (kokoroReady && shouldPrepareLocally()) Kokoro.warmUp(app)
     }
 
-    /** Loudness of the speech playing now (0..1), or null if this voice can't tell. */
+    fun stop() {
+        Kokoro.stop()
+        if (usedCloud) cloud.stop()
+    }
+
+    /** Loudness of the speech playing now (0..1), or null when unavailable. */
     fun level(): Float? = if (measurable) AudioOut.level() else null
 
     fun shutdown() {
         stop()
-        if (usedSystem) system.shutdown()
     }
 }

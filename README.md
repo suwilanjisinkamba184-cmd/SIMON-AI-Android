@@ -6,7 +6,7 @@
 
 **Your personal voice assistant for Android — offline-first, privacy-aware and optimised for budget phones.**
 
-Say *"Wake up Simon, text Mum I'm on my way"* and SIMON opens the app, finds the chat, drafts the message and lets you review and tap Send on your phone. It works with Claude, OpenAI, or a model running on your own computer.
+Say *"Wake up Simon, text Mum I'm on my way"* and SIMON opens the app, finds the chat, drafts the message and lets you review and tap Send on your phone. AI is provided by OpenAI online or SIMON Local on this phone.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Android 10+](https://img.shields.io/badge/Android-10%2B-3DDC84?logo=android&logoColor=white)](#requirements)
@@ -49,7 +49,7 @@ Say *"Wake up Simon, text Mum I'm on my way"* and SIMON opens the app, finds the
 Phone assistants can answer questions, but most of them can't use your apps for you. SIMON can. It reads the screen through Android's accessibility service, decides what to tap and type with the AI model you choose, and keeps going until the job is done.
 
 - **Hands-free.** Wake word detection, speech recognition and the voice all run on the phone.
-- **Your choice of model.** Use Claude, OpenAI, Gemini, Groq or OpenRouter, or keep everything at home with LM Studio or Ollama.
+- **Two AI providers.** Use OpenAI online or SIMON Local on the phone. No separate computer or LAN model server is required.
 - **Works with any app.** SIMON uses apps the way you do, so it doesn't need special integrations.
 - **Open source** under the MIT licence.
 
@@ -90,10 +90,10 @@ Choose **Create your own** to name a routine and arrange up to five actions. Tap
 
 Routine steps run locally on an unlocked phone. If a step fails, SIMON tells you which step stopped. Say or type “continue routine” to skip it and run the remaining steps, or “cancel” to stop. A new command or locking the phone clears a paused routine.
 
-### Many models, with backups
-- Add as many models as you like and star one as the primary.
-- **Backup models.** If the primary fails mid-task (offline, out of credit, server down), the next one takes over and is told what's already been done.
-- Each model has a **Test connection** button.
+### Two AI providers, automatic routing
+- OpenAI handles online reasoning; SIMON Local uses the bundled phone-resident model.
+- SIMON routes automatically and can fall back to the local runtime when offline or when policy selects it.
+- The local model is downloaded only after the owner explicitly starts the download.
 
 ### Built for everyday use
 - **Floating bubble.** Outside the app, a small orb waits at the edge of the screen: tap it to talk, drag it anywhere, hold it to open SIMON. It can be switched off in Settings.
@@ -111,13 +111,18 @@ Routine steps run locally on an unlocked phone. If a step fails, SIMON tells you
 <img src="docs/images/island-expanded.png" alt="Island expanded" width="420" />
 </div>
 
+
+### Storage and voice identity
+- **Storage Manager** reports internal storage use and lists accessible audio/video media with size and date. Preview items before selecting them for deletion; Android displays the final confirmation. SIMON never deletes recordings automatically.
+- **Voice Identity** lets the owner enroll their own voice and other consenting speakers. Voice embeddings are encrypted on the phone. SIMON matches only registered speakers and reports unknown voices as unknown. Voice matching is not phone authentication; live multi-speaker diarization is a separate capability that still needs validation.
+
 ## Install
 
 ### Requirements
 - Android 10 (API 29) or newer.
 - An Android phone or emulator using `arm64-v8a`, `armeabi-v7a` (32-bit ARM), or `x86_64`. Choose the APK for your device, or use the universal APK if you are unsure.
-- About 300 MB of free space: the app plus 175 MB of voice models, downloaded in the app.
-- An API key for a cloud model, **or** a computer running LM Studio or Ollama.
+- About 300 MB for the app and speech assets, plus approximately 1 GB if you choose to install the on-device language model.
+- An OpenAI API key for online AI is optional if you use only local features. SIMON Local runs inside the Android app; no PC, Termux or separate server is needed.
 
 ### Download
 1. Download a SIMON AI APK from [**Releases**](https://github.com/suwilanjisinkamba184-cmd/SIMON-AI-Android/releases).
@@ -147,11 +152,10 @@ The walkthrough guides you through each step and ticks it off when it's done. Yo
 
 | Provider | Default model | Notes |
 |---|---|---|
-| **Claude** (Anthropic) | `claude-opus-5-5` | Uses the official Anthropic Java SDK. The *Effort* setting trades speed for care; *Low* is noticeably faster for simple tasks. |
-| **OpenAI** | `gpt-5` | Any model on your account that supports tool calling. |
-| **LM Studio** | `local-model` | Use an HTTPS reverse proxy with a certificate trusted by the phone, then enter its `/v1` URL. Pick a model that supports tool calling, such as Qwen 3 or Llama 3.1+. |
-| **Ollama** | `qwen2.5:14b` | Expose the local Ollama listener through a trusted HTTPS reverse proxy and enter its `/v1` URL. |
-| **OpenRouter, Gemini, Groq, Custom** | editable | Any OpenAI-compatible `/chat/completions` endpoint with tool calling. |
+| Provider | Model | Notes |
+|---|---|---|
+| **OpenAI** | Account-selected model | Requires an API key and internet access. |
+| **SIMON Local** | Qwen2.5 1.5B Instruct Q4_K_M | Runs on the phone through the bundled runtime. Approximately 1 GB download; owner-initiated; no API key or external server. |
 
 Small local models struggle with long, multi-step phone tasks. If results are unreliable, try a bigger model, or turn on screenshots with a vision model.
 
@@ -161,7 +165,7 @@ Simple commands run without the AI model, so they are fast and work offline: "op
 
 - **AI mode** (Settings > Assistant): *Auto* uses the on-phone model for short simple questions and cloud models for hard, current-events or Hindi ones; *Online* prefers the cloud; *Offline* never leaves the phone. Say "offline mode" / "online mode" / "automatic mode" to switch.
 - **Memory**: "when I say yt, open YouTube", "remember that I prefer short answers", "forget my wifi name", "what do you remember". Manage everything in Settings > Assistant > Memories. It stays on the phone.
-- **On-phone model**: Offline mode uses the built-in runtime. Install its model and the English recognition and Kokoro assets before going offline. Typed commands and on-screen replies are available when a speech asset is missing. For an optional HTTPS Termux profile in Auto or Online mode, see [docs/INSTALL.md](docs/INSTALL.md) for the one-time Termux setup that lets SIMON start and restart `llama-server`.
+- **On-phone model**: SIMON Local uses the built-in runtime and a model stored in app-private internal storage. Download it from Settings when you choose; mobile-data download is separately opt-in. It starts on demand and unloads after inactivity to return RAM. No Termux or external server is required.
 - Design notes and honest limits: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
 
 ## How it works
@@ -173,7 +177,7 @@ flowchart LR
     C --> D{"Agent loop"}
     D -- "read screen" --> E["Accessibility<br/>service"]
     E -- "numbered list of<br/>on-screen elements" --> D
-    D -- "screen + task" --> F["AI model<br/>(Claude, OpenAI, local…)"]
+    D -- "screen + task" --> F["AI model<br/>(OpenAI or SIMON Local)"]
     F -- "next action:<br/>tap 12, type, scroll…" --> D
     D -- "perform action" --> E
     D -- "finished" --> G["Kokoro voice<br/>(on device)"]
@@ -233,8 +237,8 @@ app/src/main/java/com/SIMON-AI-Android/assistant/
 ├── agent/
 │   ├── PhoneAgent.kt              # the agent loop, system prompt and tools
 │   ├── Llm.kt                     # ChatSession interface and connection test
-│   ├── AnthropicSession.kt        # Claude via the official SDK
-│   └── OpenAiCompatibleSession.kt # OpenAI, LM Studio, Ollama, OpenRouter, Gemini, Groq
+│   ├── AnthropicSession.kt        # retained transport adapter; not selectable in the app
+│   └── OpenAiCompatibleSession.kt # OpenAI-compatible transport adapter
 ├── accessibility/
 │   ├── SIMONAccessibilityService.kt  # taps, typing, gestures, screenshots
 │   └── ScreenReader.kt                # screen → numbered element list
@@ -304,7 +308,7 @@ SIMON is built on these open-source projects and models. Each keeps its own lice
 | [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) | The voice | Apache-2.0 |
 | [Zipformer keyword spotter](https://k2-fsa.github.io/sherpa/onnx/kws/index.html) (gigaspeech 3.3M) | "Wake up Simon" detection | See model page |
 | [Kroko streaming Zipformer](https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models) | Speech recognition | See model page |
-| [Anthropic Java SDK](https://github.com/anthropics/anthropic-sdk-java) | Claude API | MIT |
+| [Anthropic Java SDK](https://github.com/anthropics/anthropic-sdk-java) | Retained transport dependency; not a selectable AI provider | MIT |
 | [OkHttp](https://github.com/square/okhttp) | OpenAI-compatible APIs | Apache-2.0 |
 | [Apache Commons Compress](https://commons.apache.org/proper/commons-compress/) | Unpacking model downloads | Apache-2.0 |
 | [Material Components](https://github.com/material-components/material-components-android) | UI | Apache-2.0 |
