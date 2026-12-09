@@ -39,13 +39,14 @@ class ScheduledCallReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val title = if (name.isBlank()) "Scheduled call" else "Call $name"
-        val body = listOf("Your call reminder is due.", note).filter { it.isNotBlank() }.joinToString(" ")
+        val body = "Your scheduled call reminder is due."
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText("$body SIMON will not place the call without your action."))
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setAutoCancel(true)
             .setContentIntent(openDialler)
             .build()
