@@ -1,7 +1,8 @@
 package com.jarvis.assistant.agent
 
-import com.jarvis.assistant.PROVIDERS
+import com.jarvis.assistant.ApiKind
 import com.jarvis.assistant.ProviderConfig
+import com.jarvis.assistant.ProviderPreset
 import com.jarvis.assistant.ai.GeminiModels
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -50,7 +51,8 @@ class RateLimitTest {
     @After fun stop() = server.shutdown()
 
     private fun session(key: String, model: String = "auto"): OpenAiCompatibleSession {
-        val config = ProviderConfig(PROVIDERS.first { it.id == "gemini" }, server.url("/v1beta/openai").toString().trimEnd('/'), key, model, "")
+        val preset = ProviderPreset("gemini", "Gemini (transport test)", ApiKind.OPENAI_COMPATIBLE, "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash", true)
+        val config = ProviderConfig(preset, server.url("/v1beta/openai").toString().trimEnd('/'), key, model, "")
         return OpenAiCompatibleSession(config, "You are Jarvis.", emptyList())
     }
 
