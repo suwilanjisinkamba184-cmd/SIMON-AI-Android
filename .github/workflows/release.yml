@@ -79,7 +79,8 @@ jobs:
 
       - name: Verify every public APK
         env:
-          SIGNER_SHA256: ${{ vars.RELEASE_SIGNER_SHA256 }}
+          # Match the HTE Universe production signing certificate; never accept an arbitrary signer.
+          SIGNER_SHA256: 6bfa59139e569475fd1843a59216f50cc5bb407df5cf48b8007cc96073adaffa
         run: |
           build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
           for apk in SIMON-"${GITHUB_REF_NAME}"*.apk; do
