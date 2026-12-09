@@ -36,7 +36,7 @@ class AiRouter(
     override fun plan(task: String, kind: TaskKind): List<ModelProfile> {
         val embedded = builtin()
         if (settings.aiMode == AiMode.OFFLINE) return listOfNotNull(embedded)
-        val saved = settings.profiles()
+        val saved = if (settings.aiMode == AiMode.OFFLINE) emptyList() else settings.profiles()
             .filter { it.id != RuntimeConfig.BUILTIN_PROFILE_ID }
             .sortedBy { if (it.providerId == "openai") 0 else 1 }
             .let { if (settings.fallbackEnabled || settings.aiMode == AiMode.OFFLINE) it else it.take(1) }
