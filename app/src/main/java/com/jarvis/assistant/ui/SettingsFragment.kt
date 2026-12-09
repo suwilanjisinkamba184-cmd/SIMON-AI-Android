@@ -115,6 +115,18 @@ class SettingsFragment : Fragment() {
                 startActivity(Intent(requireContext(), CallAssistantSettingsActivity::class.java))
             }
         }, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        content?.addView(MaterialButton(requireContext()).apply {
+            text = "Storage Manager · Review recordings"
+            setOnClickListener {
+                startActivity(Intent(requireContext(), com.jarvis.assistant.storage.StorageManagerActivity::class.java))
+            }
+        }, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        content?.addView(MaterialButton(requireContext()).apply {
+            text = "Voice Identity · Register speakers"
+            setOnClickListener {
+                startActivity(Intent(requireContext(), com.jarvis.assistant.voice.SpeakerIdentityActivity::class.java))
+            }
+        }, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         return ui.root
     }
 

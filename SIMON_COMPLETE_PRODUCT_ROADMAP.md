@@ -21,6 +21,7 @@ Personality: composed, intelligent, professional, observant, concise, naturally 
 - Local wake-word detection, speech recognition and speech output should work offline where supported.
 - Support interruption/barge-in, follow-up questions, natural turn-taking, clear listening/speaking states and noise handling (echo cancellation, noise suppression and automatic microphone gain where device hardware supports them).
 - Distinguish SIMON's own audio from the owner's speech to reduce self-triggering.
+- Add opt-in local speaker identification: enroll the owner and other people only with their consent, identify registered speakers by voice embedding, and label unknown speakers as unknown. Voice matching is not secure authentication.
 - Provide a voice test and model readiness indicator. If the local voice model is missing or fails, explain the problem instead of pretending speech played.
 
 ## 3. Automatic online/offline operation
@@ -34,12 +35,13 @@ Personality: composed, intelligent, professional, observant, concise, naturally 
 - Drafting and sending are separate actions. Confirm before sending messages, publishing, purchases, deleting data, placing calls or sharing private information.
 
 ### Two-provider AI configuration
-- The owner-facing model setup is limited to OpenAI and LM Studio.
-- OpenAI is preferred when internet access is available; LM Studio is used on the trusted local network and as the configured fallback.
-- Provider selection is automatic and should not require per-chat model switching.
-- LM Studio runs on a separate computer/server and is not the same as a fully offline on-phone LLM. It is reachable without internet only while the phone can still reach that computer over the local network.
-- Keep the embedded phone LLM disabled by default on 2–4 GB devices; do not download or load a third large model automatically.
-- Use HTTPS for cloud connections and allow HTTP only for validated private LAN/loopback endpoints.
+- The two owner-facing AI providers are OpenAI and SIMON Local.
+- OpenAI handles online reasoning when internet access is available; SIMON Local runs the bundled llama.cpp-compatible model inside the Android app.
+- SIMON Local uses the phone's private internal storage for its model file, local socket, logs and private data. No separate PC, Termux installation, rented server or LAN server is required.
+- Provider selection is automatic. The app prefers the online provider when available and can use the phone-local runtime when offline or when routing policy selects it.
+- The on-device Qwen2.5 1.5B Q4_K_M model is approximately 1 GB. Download requires an explicit owner action; mobile-data download is separately opt-in.
+- The runtime starts only when needed and unloads after inactivity to return memory to the phone. On 2–4 GB devices, do not run the local LLM concurrently with other heavy models unless device testing confirms adequate headroom.
+- Use HTTPS for cloud connections. The app's own local inference endpoint is bound to a private loopback socket and is not exposed to the LAN.
 
 ## 4. Intelligent Call Assistant
 
@@ -99,10 +101,14 @@ Personality: composed, intelligent, professional, observant, concise, naturally 
 
 ## 8. Personal memory and context
 
+- Keep SIMON's memory database, approved voice profiles and local task history in app-private phone storage.
+- Provide a Storage Manager that inventories audio/video recordings, reports free space and lets the owner preview/review selected items before Android's deletion confirmation. Never delete user media automatically.
+
 - Remember owner-approved preferences, recurring instructions, important dates and useful conversation context.
 - Recall previous tasks and allow follow-up instructions without repeating context.
 - Provide inspect, edit, pause and delete controls for stored memories.
 - Keep private memory local by default where feasible; explain when a task requires cloud processing.
+- Encrypt stored speaker embeddings with an Android Keystore key; provide profile review and deletion controls. Never guess a stranger's name from voice alone.
 - Do not infer sensitive facts or retain private call content without explicit permission.
 
 ## 9. Personal secretary and routines

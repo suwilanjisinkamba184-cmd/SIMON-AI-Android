@@ -26,14 +26,16 @@
 - Restore user-enabled routines/reminders after reboot where Android permits.
 
 ## AI model architecture
-- Keep the owner-facing model choices to two: OpenAI and LM Studio.
-- OpenAI is the preferred online model. LM Studio is the local-network option and fallback.
+- Keep the owner-facing model choices to two: OpenAI and SIMON Local.
+- OpenAI is the online provider. SIMON Local is the single on-device local provider and fallback.
 - SIMON selects the provider automatically; do not ask the owner to choose a provider for each conversation.
-- LM Studio runs on a separate computer or server on the same trusted local network. It is not an on-phone LLM and cannot be reached when that computer/server is off or the phone is on another network.
-- Use HTTPS for cloud endpoints. Permit HTTP only for validated loopback/private LAN endpoints used by local inference.
-- Resolve the loaded LM Studio model from its OpenAI-compatible model-list endpoint when the model is set to auto.
+- SIMON Local runs the bundled llama.cpp-compatible runtime inside the Android app. The model file, private data and runtime socket stay in app-private internal storage; no separate computer, Termux installation, LAN server or rented server is required.
+- The Qwen2.5 1.5B Instruct Q4_K_M model is approximately 1 GB. Download requires an explicit owner action; mobile-data download is separately opt-in. Do not auto-download a large model.
+- Start the local runtime on demand and unload it after inactivity or memory pressure. Use a small worker-thread count and benchmark on 2–4 GB devices before claiming performance.
+- Use HTTPS for cloud endpoints. Bind local inference to the app-private loopback socket and never expose it to the LAN.
+- Offline mode may use only the bundled phone-local runtime. It must not connect to saved cloud or external LAN endpoints.
 - A basic connection test must not require function calling. Phone-control automation separately requires a model that supports compatible tool/function calling.
-- Keep the embedded on-phone LLM disabled in the two-provider configuration to avoid loading a large third model on 2–4 GB devices.
+- Do not add a third language model provider. Speech recognition, text-to-speech and speaker-embedding models are speech components, not additional LLM providers.
 
 ## Connectivity and actions
 - Automatic per-task online/offline routing; no manual whole-app mode switching for ordinary tasks.
@@ -77,3 +79,17 @@
 
 ## Expanded assistant roadmap
 The combined owner requirements and recommended capabilities are maintained in `SIMON_COMPLETE_PRODUCT_ROADMAP.md`. This includes emergency contacts and escalation, online/offline location, camera-based accessibility, personal memory, secretary functions, device controls, offline documents, African language support, productivity tools, low-memory operation and diagnostics. These are roadmap commitments, not claims that the current build already implements them.
+
+
+## Phone storage and recording review
+- Use the phone's internal app-private storage for SIMON memory, local model files, logs and encrypted voice profiles. Do not require a separate storage server.
+- Add a Storage Manager showing internal storage use/free space and a reviewable inventory of audio and video media.
+- Warn when storage is low. The owner must choose items and approve Android's deletion confirmation; never automatically delete recordings, memories or personal files.
+
+## Speaker identity
+- Support opt-in local speaker identification using an on-device speaker-embedding model.
+- The owner may enroll their own voice and may add other named speakers only after they have consented.
+- Match only against enrolled profiles; otherwise report "Unknown speaker". Never infer a stranger's name from their voice.
+- Encrypt voice embeddings at rest with an Android Keystore key and provide profile removal.
+- Voice identification is not a security credential and must not unlock the phone or authorise sensitive actions.
+- Distinguish single-speaker identification from multi-speaker diarization; overlapping/multi-speaker recordings require a separate diarization pipeline and device validation.

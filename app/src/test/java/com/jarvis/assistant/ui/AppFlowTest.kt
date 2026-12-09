@@ -90,14 +90,14 @@ class AppFlowTest {
                 val chips = a.findViewById<ChipGroup>(R.id.providerChips)
                 (0 until chips.childCount).map { chips.getChildAt(it) as Chip }.first { it.tag == "lmstudio" }.performClick()
                 ShadowLooper.idleMainLooper()
-                assertEquals("LM Studio", a.findViewById<android.widget.EditText>(R.id.name).text.toString())
-                a.findViewById<android.widget.EditText>(R.id.baseUrl).setText("https://192.168.1.50:1234/v1")
+                assertEquals("SIMON Local", a.findViewById<android.widget.EditText>(R.id.name).text.toString())
+                a.findViewById<android.widget.EditText>(R.id.baseUrl).setText("https://192.168.1.50:1234/v1") // hidden; local runtime ignores remote server addresses
                 a.findViewById<android.view.View>(R.id.saveButton).performClick()
             }
         }
         val local = settings.profiles().first { it.providerId == "lmstudio" }
-        assertEquals("http://192.168.1.50:1234/v1", local.baseUrl)
-        // Provider priority is automatic; OpenAI remains first and LM Studio is the fallback.
+        assertEquals("http://127.0.0.1/v1", local.baseUrl)
+        // Provider priority is automatic: OpenAI stays first when available; LM Studio is fallback.
         assertEquals(openAi.id, settings.primaryId)
         assertEquals(listOf(openAi.id, local.id), settings.modelsInOrder().map { it.id })
 

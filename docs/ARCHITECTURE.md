@@ -47,7 +47,7 @@ flowchart TD
   L --> B[Tripped providers moved to the back]
   C1 --> B
   L2 --> B
-  B --> R[Try each: local ready? start via Termux, else skip. Report success/failure to the breaker]
+  B --> R[Try each: local ready? start bundled phone runtime, else skip. Report success/failure to the breaker]
 ```
 
 ## 3. Phone-control execution
@@ -95,11 +95,11 @@ stateDiagram-v2
   [*] --> Unknown
   Unknown --> Healthy: GET /health 200
   Unknown --> Down: refused / timeout
-  Down --> Starting: Termux RUN_COMMAND start-llama.sh (throttled: 1 per 20 s, 4 per 10 min)
+  Down --> Starting: bundled llama-server process (throttled: 1 per 20 s, 4 per 10 min)
   Starting --> Healthy: model loaded (about 3 s when cached)
   Starting --> Down: not up in 30 s (only waits if no other model can answer)
   Healthy --> Down: crash or hang
-  note right of Down: Termux supervisor restarts it, watchdog kills a hung one, boot script starts it after reboot
+  note right of Down: App supervisor restarts it with backoff, watchdog kills a hung one, and the OS may stop it under memory pressure
 ```
 
 ## 6. Memory and learning
@@ -119,7 +119,7 @@ flowchart LR
 
 ## Design decisions
 
-**Local server: which approach?** (1) Termux + tmux + Boot alone restarts only at boot and cannot see a hung server (that is the script you had). (2) App-side supervision alone cannot start a process by itself. (3) Start-on-demand alone makes the first question wait. (4) Embedding llama.cpp via JNI would remove Termux but means shipping and maintaining native builds, more RAM inside the app process, and your existing Termux model/flags would be unused; nothing in your evidence says Termux is the problem, only that nothing restarts it. **Chosen: 1 + 2 + 3 together.** The Termux supervisor restarts crashes and hangs; the app checks health before every use, asks Termux to start it when down (throttled, never twice), warms it on "Hey Jarvis", and falls back to the cloud or reports why.
+**Local runtime: phone-resident, not a second server.** SIMON ships the native llama.cpp-compatible runtime in the APK and starts it as an app-managed child process. The model file lives in app-private internal storage; the process listens only on an app-private filesystem socket. The supervisor checks health, throttles restarts, stops idle or memory-heavy sessions, and falls back to OpenAI when allowed. No Termux app, desktop computer, LAN server or rented server is required.
 
 **Server flags** (from your server log: `n_parallel auto = 4` slots, prompt-cache limit 8192 MiB on a 7.4 GiB phone, `-c 2048`): one slot, 512 MiB cache, context 4096. Context 4096 costs about 117 MB of KV cache for this model (28 layers x 2 KV heads x 128 dims x 2 x 2 bytes = about 28 KB/token); prefill speed, not memory, is the real limit, so the prompt was also made smaller and cacheable instead of just making the window bigger.
 
@@ -144,11 +144,11 @@ flowchart LR
 stateDiagram-v2
   [*] --> NoBinary: APK built without llama-server
   [*] --> NoModel: binary present, model missing
-  NoModel --> Downloading: Wi-Fi (or user asked) and storage ok
+  NoModel --> Downloading: owner explicitly starts download and storage is ok
   Downloading --> NoModel: cancelled / failed (resumes later)
   Downloading --> Stopped: size, GGUF header and SHA-256 verified
   Stopped --> Starting: wake word, or a request needs it
-  Starting --> Running: /health ok (API key set, 127.0.0.1 only)
+  Starting --> Running: /health ok (app-private socket and API key)
   Starting --> Failed: exits while loading
   Running --> Starting: crash (backoff 2 s ... 60 s) or hung (3 failed checks)
   Running --> Stopped: idle 20 min, or Android reports low memory

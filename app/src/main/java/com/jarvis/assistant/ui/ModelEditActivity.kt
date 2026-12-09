@@ -87,26 +87,30 @@ class ModelEditActivity : AppCompatActivity() {
 
     private fun showFieldsFor(p: ProviderPreset) {
         val local = p.id == "lmstudio"
-        // Cloud providers have a fixed address, so only local/custom servers show it.
-        ui.baseUrlLayout.visibility = if (local) View.VISIBLE else View.GONE
-        ui.apiKeyLayout.visibility = if (p.needsKey || p.id == "lmstudio") View.VISIBLE else View.GONE
-        ui.apiKeyLayout.hint = getString(if (p.needsKey) R.string.api_key else R.string.api_key_optional)
+        // SIMON Local runs inside this app; no separate computer, URL or API key is required.
+        ui.baseUrlLayout.visibility = View.GONE
+        ui.model.isEnabled = !local
+        ui.apiKeyLayout.visibility = if (p.needsKey) View.VISIBLE else View.GONE
+        ui.apiKeyLayout.hint = getString(R.string.api_key)
         ui.effortSection.visibility = if (p.kind == ApiKind.ANTHROPIC) View.VISIBLE else View.GONE
-        ui.providerHint.text = HINTS[p.id]?.let(::getString).orEmpty()
+        ui.providerHint.text = if (local) "Runs privately on this phone. No separate PC, server address or API key is required."
+            else HINTS[p.id]?.let(::getString).orEmpty()
     }
 
     private fun current(): ModelProfile? {
         ui.apiKeyLayout.error = null
         ui.name.error = null
-        val url = if (preset.needsKey) preset.defaultBaseUrl else ui.baseUrl.text.toString().trim().ifBlank { preset.defaultBaseUrl }
+        val url = if (preset.needsKey || preset.id == "lmstudio") preset.defaultBaseUrl
+            else ui.baseUrl.text.toString().trim().ifBlank { preset.defaultBaseUrl }
         if (!Endpoints.secure(url)) {
             ui.baseUrlLayout.error = "Use HTTPS for cloud services or a private LAN address for LM Studio."
             return null
         }
         ui.baseUrlLayout.error = null
-        val key = if (preset.needsKey || preset.id == "lmstudio") ui.apiKey.text.toString().trim() else ""
-        // LM Studio resolves "auto" to the model currently exposed by its /v1/models endpoint.
-        val model = ui.model.text.toString().trim().ifBlank { if (preset.id == "lmstudio") "auto" else "" }
+        val key = if (preset.needsKey) ui.apiKey.text.toString().trim() else ""
+        // SIMON Local uses the model bundled with the phone-resident runtime.
+        val model = if (preset.id == "lmstudio") com.jarvis.assistant.runtime.RuntimeConfig.MODEL_NAME
+            else ui.model.text.toString().trim()
         if (preset.needsKey && key.isBlank()) { ui.apiKeyLayout.error = getString(R.string.paste_api_key); return null }
         if (model.isBlank()) { ui.model.error = getString(R.string.enter_model_id); return null }
         return ModelProfile(

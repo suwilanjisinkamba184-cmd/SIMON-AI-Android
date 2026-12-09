@@ -1,63 +1,67 @@
-# Install and set up
+# SIMON AI — Android installation and setup
 
-## 1. Apply the changes to your repository (from Termux)
+## Requirements
 
-The delivery has two patch sets. Check which one fits your repository:
+- Android 10 (API 29) or newer.
+- Supported CPU ABI included in the APK (arm64-v8a is preferred).
+- Microphone permission for voice commands and voice identity.
+- Optional: an OpenAI API key for online reasoning.
+- Optional: approximately 1 GB of additional free internal storage for the Qwen2.5 1.5B Q4_K_M local language model. Speech assets and speaker identity model use additional space.
 
-```bash
-cd ~/jarvis
-git log --oneline -n 5 | cat
-```
+## Install
 
-- If the log shows **"Jarvis: instant commands, AI modes, local server supervision, memory"** (the previous delivery), use the **series** in `patches/series/` (one commit per phase, applied with `git am`).
-- If your history ends at `9ed600d` (the original code), use `patches/cumulative-from-original.patch` (everything in one go).
+1. Download the latest SIMON AI APK from [GitHub Releases](https://github.com/suwilanjisinkamba184-cmd/SIMON-AI-Android/releases).
+2. Open the APK and allow installation from your browser or file manager if Android asks.
+3. Open SIMON AI and complete the setup walkthrough.
+4. Grant only the permissions needed for the features you enable. Microphone, notifications and accessibility/phone-control permissions are explained in the app.
 
-```bash
-git status --short                 # must print nothing
-git checkout -b jarvis-v2          # keep master untouched until the APK is tested
-unzip -o ~/storage/shared/JARVIS-IMPLEMENTED-v2-complete.zip 'JARVIS-IMPLEMENTED-v2/patches/*' -d /tmp/jv
+## Configure the two AI providers
 
-# A) previous delivery already applied:
-git am /tmp/jv/JARVIS-IMPLEMENTED-v2/patches/series/*.patch
-# B) original code only:
-git apply --check /tmp/jv/JARVIS-IMPLEMENTED-v2/patches/cumulative-from-original.patch && \
-git apply /tmp/jv/JARVIS-IMPLEMENTED-v2/patches/cumulative-from-original.patch
+### OpenAI (online)
 
-git diff --check                   # prints nothing when clean
-git push origin jarvis-v2          # or master when you are ready
-```
+1. Open Settings → Models.
+2. Select OpenAI and enter your API key.
+3. Test the connection.
+4. OpenAI requires internet access and may incur API charges.
 
-If `git am` stops, run `git am --abort` and use the full `project/` folder instead
-(`cp -a` it over the repository, then `chmod +x termux/*.sh scripts/*.sh`) and review with `git diff`.
+### SIMON Local (on this phone)
 
-## 2. Get the APK
+1. Open Settings → Assistant.
+2. Keep SIMON Local enabled.
+3. Choose **Download on-device model**. The Qwen2.5 1.5B Q4_K_M file is approximately 1 GB.
+4. The model is stored in SIMON's private internal app storage.
+5. Choose **Start local model** to start it, or let SIMON start it when a local task needs it.
+6. SIMON unloads the model after inactivity to return RAM.
 
-GitHub > Actions > the latest **CI** run:
+The download is never started automatically. Mobile-data downloading is a separate opt-in. After the model is installed, local inference works without internet. No desktop computer, Termux installation, rented server or LAN model endpoint is required.
 
-1. The first run **builds `llama-server` for each supported ABI from source** and caches the binaries; later runs reuse it.
-   If a native build fails, its APK can still use a Termux or cloud model.
-2. Download `jarvis-debug-apk`, unzip it and choose the APK named for your device or the universal APK.
+## Storage Manager
 
-## 3. First start on the phone
+Open Settings → Storage Manager to view internal storage use and accessible audio/video files. Preview recordings before selecting them. Android asks for confirmation before deleting selected media. SIMON never deletes recordings or memories automatically.
 
-1. Open Jarvis, allow microphone, notifications and phone control (Accessibility) as before.
-2. **On-device model**: on Wi-Fi it downloads by itself (about 1 GB; Settings > Assistant shows progress; on mobile data it waits unless you allow it or say "download the offline model"). Needs about 1.2 GB free storage.
-3. **Calls**: Settings > Assistant > *Allow contacts and calling* (contacts, calling, and phone state so Jarvis can confirm that a call started).
-4. Battery: set Jarvis to *Unrestricted*; on Realme also allow auto-launch / background activity and lock the app in recents.
+## Voice Identity
 
-## 4. Termux (optional now)
+Open Settings → Voice Identity. Download the approximately 26.5 MB speaker model, enter the speaker's name and confirm that they consent to enrollment, then record a clear five-second sample. Repeat for other consenting speakers. Identification compares a fresh sample with enrolled profiles and returns **Unknown speaker** when no match is reliable.
 
-Offline mode uses the built-in model through an app-private socket. To use Termux in Auto or Online mode, configure a trusted HTTPS endpoint for its server, add its `/v1` URL as a custom model, and run
-`bash termux/install-termux.sh` once, as described in the previous release notes (kept in `termux/`).
+Voice profiles are encrypted with Android Keystore and stay on the phone. Voice matching is not a security credential and must not be used to unlock the phone or approve sensitive actions. The current screen performs one-speaker sample matching; automatic speaker labels in multi-person live conversations require a separate diarization feature and further device testing.
 
-## 5. Try it
+## Low-memory devices
 
-"Hey Jarvis" · "open YouTube and play Despacito" · "call Rahul" · "put that in the background and open WhatsApp" ·
-"stop that, open Chrome" · "what are you doing" · "when I say you too, I mean youtube" · "remember that I prefer short answers" ·
-"offline mode" · "is the local model running".
+The local language model is about 1 GB on disk and uses substantial RAM while running. On 2–4 GB devices:
+- Close other memory-heavy apps before starting SIMON Local.
+- Let SIMON unload the model when idle.
+- Do not expect desktop-level response speed.
+- If the phone becomes slow, disable SIMON Local and use OpenAI while online.
+- The local runtime uses one process and a small worker-thread count; actual speed depends on the phone chipset and free RAM.
 
-## 6. Logs for me if something misbehaves
+## Troubleshooting
 
-Tags: `JarvisLatency` (stage timings incl. first speech), `JarvisTiming` (model requests, stream first-token time), `EmbeddedRuntime`,
-`LocalServer`, `FastAction`, `VoiceInput`, `PhoneAgent`. The runtime's own log is `llama.log` in the app's files folder.
-They contain stage names and timings, not what you said.
+- **Local runtime unavailable:** install a release APK that contains the native runtime for the phone's CPU ABI.
+- **Not enough storage:** review recordings in Storage Manager. Do not remove SIMON's model files unless you intend to download them again.
+- **Local model will not start:** restart SIMON, close other heavy apps and inspect the in-app status message.
+- **Voice model download fails:** retry on Wi-Fi. SIMON verifies the model's SHA-256 before installing it.
+- **Speaker match is unknown or incorrect:** use a clean five-second sample in a quiet place, re-enroll with consent, and remember that accents, background noise and short utterances affect matching.
+
+## Diagnostics
+
+GitHub Actions provides build, test and lint results for each pull request. Device validation is still required for microphone capture, speaker-match quality, media permission flows, deletion confirmation, memory pressure and battery behaviour.

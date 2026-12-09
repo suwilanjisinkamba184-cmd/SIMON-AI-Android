@@ -21,14 +21,14 @@ data class ProviderPreset(
     val needsKey: Boolean,
 )
 
-@Suppress("java:S5332") // Private LAN HTTP is intentional; Endpoints rejects public cleartext hosts.
+@Suppress("java:S5332") // The HTTP endpoint is loopback-only and bound to the app's private runtime socket.
 val PROVIDERS = listOf(
     ProviderPreset("openai", "OpenAI", ApiKind.OPENAI_COMPATIBLE, "https://api.openai.com/v1", "gpt-5", true),
-    // LM Studio normally serves HTTP on the private LAN; the app validates that only local/private endpoints use HTTP.
-    ProviderPreset("lmstudio", "LM Studio", ApiKind.OPENAI_COMPATIBLE, "http://127.0.0.1:1234/v1", "auto", false),
+    // Legacy provider ID retained for settings migration; this slot now maps to SIMON's private on-device runtime.
+    ProviderPreset("lmstudio", "SIMON Local (on this phone)", ApiKind.OPENAI_COMPATIBLE, "http://127.0.0.1/v1", "qwen2.5-1.5b-instruct", false),
 )
 
-/** One of the two saved AI connections. SIMON routes between OpenAI and LM Studio automatically. */
+/** One of the two saved AI connections. SIMON routes between OpenAI and the on-device SIMON Local runtime automatically. */
 data class ModelProfile(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
@@ -161,10 +161,11 @@ class Settings(context: Context) {
         }.filter { it.providerId in supported }.map { profile ->
             if (profile.providerId != "lmstudio") profile
             else profile.copy(
-                // Older builds stored LM Studio as HTTPS and used a placeholder model ID; migrate to its real local API.
-                baseUrl = if (profile.baseUrl.startsWith("https://") && Endpoints.isLocal(profile.baseUrl))
-                    "http://" + profile.baseUrl.removePrefix("https://") else profile.baseUrl,
-                model = if (profile.model.isBlank() || profile.model == "local-model") "auto" else profile.model,
+                // Migrate former external LM Studio entries to SIMON's private on-device runtime.
+                // The old computer/LAN address and optional server key are deliberately discarded.
+                baseUrl = "http://127.0.0.1/v1",
+                apiKey = "",
+                model = com.jarvis.assistant.runtime.RuntimeConfig.MODEL_NAME,
             )
         }
     }
@@ -332,10 +333,10 @@ class Settings(context: Context) {
 
     // ---- On-device model runtime (llama-server shipped inside the app) ----
 
-    /** Use the model server that ships inside the app. Turn off to rely on Termux or cloud models only. */
+    /** Use SIMON's private on-device model server. The model is downloaded only after owner action. */
     var embeddedRuntimeEnabled: Boolean
-        get() = false
-        set(v) { prefs.edit().putBoolean("embedded_runtime", false).apply() }
+        get() = prefs.getBoolean("embedded_runtime", true)
+        set(v) = prefs.edit().putBoolean("embedded_runtime", v).apply()
 
     /** Random key the app uses to talk to its own model server; no other app knows it. */
     var runtimeApiKey: String

@@ -12,7 +12,6 @@ import com.jarvis.assistant.accessibility.ScreenReader
 import com.jarvis.assistant.agent.SensitiveActions
 import com.jarvis.assistant.ai.AiMode
 import com.jarvis.assistant.ai.AiRouter
-import com.jarvis.assistant.ai.LocalServerManager
 import com.jarvis.assistant.ai.TaskKind
 import com.jarvis.assistant.memory.MemoryStore
 import com.jarvis.assistant.runtime.EmbeddedRuntime
@@ -78,19 +77,19 @@ class PrivacyBoundaryTest {
     }
 
     @Test fun offlineExcludesAllSavedServersEvenOnLoopback() {
-        settings.aiMode = AiMode.OFFLINE
-        val router = AiRouter(app, settings, LocalServerManager(app, settings), { memory })
         for (url in listOf("https://localhost/v1", "https://192.168.1.6/v1", "https://model.example/v1")) {
-            settings.saveProfile(ModelProfile(name = url, providerId = "openai", baseUrl = url, apiKey = "dummy", model = "test"))
-            for (kind in TaskKind.entries) assertTrue(router.plan("hello", kind).isEmpty())
+            settings.saveProfile(ModelProfile(name = url, providerId = "custom", baseUrl = url, apiKey = "", model = "test"))
         }
+        settings.aiMode = AiMode.OFFLINE
+        val router = AiRouter(app, settings, { memory })
+        for (kind in TaskKind.entries) assertTrue(router.plan("hello", kind).isEmpty())
     }
 
     @Test fun savedCredentialsRequireMatchingProviderAndOrigin() {
-        val profile = ModelProfile(name = "Mine", providerId = "openai", baseUrl = "https://api.openai.com/v1", apiKey = "dummy", model = "gpt-5")
+        val profile = ModelProfile(name = "Mine", providerId = "custom", baseUrl = "https://one.example/v1", apiKey = "dummy", model = "m")
         assertEquals("dummy", ModelProfile.fromJson(profile.toJson()).toConfig().apiKey)
         assertEquals("", ModelProfile.fromJson(profile.toJson().put("base", "https://two.example/v1")).toConfig().apiKey)
-        assertEquals("", ModelProfile.fromJson(profile.toJson().put("provider", "lmstudio")).toConfig().apiKey)
+        assertEquals("", ModelProfile.fromJson(profile.toJson().put("provider", "openai")).toConfig().apiKey)
         assertEquals("", ModelProfile.fromJson(profile.toJson().also { it.remove("keyOrigin") }).toConfig().apiKey)
     }
 

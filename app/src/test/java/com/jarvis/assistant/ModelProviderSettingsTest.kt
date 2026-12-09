@@ -24,35 +24,35 @@ class ModelProviderSettingsTest {
         context.getSharedPreferences("jarvis", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
-    @Test fun onlyOpenAiAndLmStudioAreAvailableAndEachHasOneSlot() {
+    @Test fun onlyOpenAiAndPhoneLocalAreAvailableAndEachHasOneSlot() {
         assertEquals(listOf("openai", "lmstudio"), PROVIDERS.map { it.id })
         val settings = Settings(context)
         val openAi = ModelProfile(name = "OpenAI", providerId = "openai",
             baseUrl = "https://api.openai.com/v1", apiKey = "first-key", model = "gpt-5")
-        val local = ModelProfile(name = "LM Studio", providerId = "lmstudio",
-            baseUrl = "http://192.168.1.100:1234/v1", apiKey = "", model = "auto")
+        val local = ModelProfile(name = "SIMON Local", providerId = "lmstudio",
+            baseUrl = "http://127.0.0.1/v1", apiKey = "", model = "qwen2.5-1.5b-instruct")
         settings.saveProfile(openAi)
         settings.saveProfile(local)
         settings.saveProfile(openAi.copy(id = "replacement-openai", apiKey = "replacement-key"))
         assertEquals(2, settings.profiles().size)
         assertEquals("replacement-key", settings.profiles().first { it.providerId == "openai" }.apiKey)
-        assertEquals("auto", settings.profiles().first { it.providerId == "lmstudio" }.model)
+        assertEquals("qwen2.5-1.5b-instruct", settings.profiles().first { it.providerId == "lmstudio" }.model)
         assertTrue(settings.fallbackEnabled)
     }
 
-    @Test fun offlineModeKeepsTheLocalLmStudioConnectionAvailable() {
+    @Test fun offlineModeKeepsThePhoneLocalConnectionAvailable() {
         val settings = Settings(context)
         settings.saveProfile(ModelProfile(name = "OpenAI", providerId = "openai",
             baseUrl = "https://api.openai.com/v1", apiKey = "key", model = "gpt-5"))
-        settings.saveProfile(ModelProfile(name = "LM Studio", providerId = "lmstudio",
-            baseUrl = "http://192.168.1.100:1234/v1", apiKey = "", model = "auto"))
+        settings.saveProfile(ModelProfile(name = "SIMON Local", providerId = "lmstudio",
+            baseUrl = "http://127.0.0.1/v1", apiKey = "", model = "qwen2.5-1.5b-instruct"))
         settings.aiMode = AiMode.OFFLINE
         settings.fallbackEnabled = false
         val available = SettingsModelGate(settings).plan("hello", TaskKind.CHAT)
         assertEquals(listOf("lmstudio"), available.map { it.providerId })
     }
 
-    @Test fun oldLmStudioHttpsPlaceholderMigratesToHttpAndAutoModel() {
+    @Test fun oldLmStudioRemoteEndpointMigratesToPhoneLocalRuntime() {
         val old = JSONObject()
             .put("id", "old-local").put("name", "LM Studio").put("provider", "lmstudio")
             .put("base", "https://192.168.1.100:1234/v1").put("key", "")
@@ -60,8 +60,8 @@ class ModelProviderSettingsTest {
         context.getSharedPreferences("jarvis", Context.MODE_PRIVATE).edit()
             .putString("profiles", JSONArray().put(old).toString()).commit()
         val profile = Settings(context).profiles().single()
-        assertEquals("http://192.168.1.100:1234/v1", profile.baseUrl)
-        assertEquals("auto", profile.model)
+        assertEquals("http://127.0.0.1/v1", profile.baseUrl)
+        assertEquals("qwen2.5-1.5b-instruct", profile.model)
     }
 
     @Test fun malformedSavedModelJsonDoesNotCrashSettings() {

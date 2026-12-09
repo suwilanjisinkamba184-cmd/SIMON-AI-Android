@@ -37,7 +37,6 @@ import com.jarvis.assistant.agent.RateLimited
 import com.jarvis.assistant.ai.AiMode
 import com.jarvis.assistant.ai.AiRouter
 import com.jarvis.assistant.ai.Endpoints
-import com.jarvis.assistant.ai.LocalServerManager
 import com.jarvis.assistant.ai.LocalWarmup
 import com.jarvis.assistant.ai.TaskKind
 import com.jarvis.assistant.memory.MemoryStore
@@ -96,9 +95,8 @@ class JarvisService : Service() {
 
     // The assistant's brain. Created on first use so starting the service stays cheap.
     private val memoryStore by lazy { MemoryStore.get(this) }
-    private val localServer by lazy { LocalServerManager(this, settings) }
     private val runtime by lazy { EmbeddedRuntime.get(this) }
-    private val aiRouter by lazy { AiRouter(this, settings, localServer, { runCatching { memoryStore }.getOrNull() }, runtime) }
+    private val aiRouter by lazy { AiRouter(this, settings, { runCatching { memoryStore }.getOrNull() }, runtime) }
     @Volatile private var prestarting = false
 
     // ---- Tasks: what is running, what was cancelled, what must not run twice ----
