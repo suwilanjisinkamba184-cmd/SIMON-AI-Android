@@ -163,7 +163,7 @@ Small local models struggle with long, multi-step phone tasks. If results are un
 
 Simple commands run without the AI model, so they are fast and work offline: "open YouTube", "go back", "scroll down", "volume up", "turn on the flashlight", "pause the music", "set a timer for 5 minutes", "what time is it", "search for pizza near me". Hinglish ("YouTube kholo", "awaaz kam karo") and Devanagari Hindi work too. Anything else goes to the AI as before.
 
-- **AI mode** (Settings > Assistant): *Auto* uses the on-phone model for short simple questions and cloud models for hard, current-events or Hindi ones; *Online* prefers the cloud; *Offline* never leaves the phone. Say "offline mode" / "online mode" / "automatic mode" to switch.
+- **AI mode** (Settings > Assistant): *Auto* and *Online* prefer OpenAI when internet is available and can fall back to SIMON Local on this phone; when internet is unavailable they use the local model. *Offline* uses only the on-device model and never sends assistant requests to a cloud AI provider. Say "offline mode" / "online mode" / "automatic mode" to switch.
 - **Memory**: "when I say yt, open YouTube", "remember that I prefer short answers", "forget my wifi name", "what do you remember". Manage everything in Settings > Assistant > Memories. It stays on the phone.
 - **On-phone model**: SIMON Local uses the built-in runtime and a model stored in app-private internal storage. Download it from Settings when you choose; mobile-data download is separately opt-in. It starts on demand and unloads after inactivity to return RAM. No Termux or external server is required.
 - Design notes and honest limits: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
