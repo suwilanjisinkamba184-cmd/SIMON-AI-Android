@@ -13,11 +13,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
-import androidx.core.widget.doAfterTextChanged
-import com.jarvis.assistant.ai.Endpoints
 import androidx.fragment.app.Fragment
-import com.jarvis.assistant.CLOUD_VOICES
-import com.jarvis.assistant.CloudVoiceConfig
 import com.jarvis.assistant.KOKORO_VOICES
 import com.jarvis.assistant.Settings
 import com.jarvis.assistant.databinding.FragmentSettingsBinding
@@ -39,39 +35,10 @@ class SettingsFragment : Fragment() {
         val activity = requireActivity()
 
         // Voice
-        ui.engineChips.addChoice(getString(R.string.engine_kokoro), "kokoro")
-        CLOUD_VOICES.filterNot { it.id == "gemini" }.forEach { ui.engineChips.addChoice(it.name, it.id) }
-        ui.engineChips.select(settings.voiceEngine)
-        ui.engineChips.setOnCheckedStateChangeListener { _, _ ->
-            saveCloudFields()
-            settings.voiceEngine = ui.engineChips.selectedTag ?: "kokoro"
-            showVoiceSection()
-        }
-        refreshers += Setup.bindRows(activity, ui.kokoroRow, listOf(Setup.Item.VOICE))
-        KOKORO_VOICES.forEach { ui.voiceChips.addChoice("${it.name} · ${if (it.accent.startsWith("British")) "UK" else "US"}", it.sid.toString()) }
-        ui.voiceChips.select(settings.kokoroSpeaker.toString())
-        ui.voiceChips.setOnCheckedStateChangeListener { _, _ ->
-            ui.voiceChips.selectedTag?.toIntOrNull()?.let {
-                settings.kokoroSpeaker = it
-                Kokoro.prerender(requireContext(), it, settings.voiceSpeed)
-            }
-        }
-        ui.speed.value = settings.voiceSpeed.coerceIn(0.7f, 1.5f).let { (Math.round(it * 20) / 20f) }
-        ui.speedLabel.text = speedText(ui.speed.value)
-        ui.speed.addOnChangeListener { _, v, _ ->
-            settings.voiceSpeed = v
-            ui.speedLabel.text = speedText(v)
-        }
-        ui.previewButton.setOnClickListener { previewVoice() }
-        showVoiceSection()
-
-        var previousVoiceUrl = ui.cloudUrl.text.toString()
-        ui.cloudUrl.doAfterTextChanged {
-            val next = it.toString()
-            if (!Endpoints.sameOrigin(previousVoiceUrl, next)) ui.cloudKey.text?.clear()
-            previousVoiceUrl = next
-        }
-
+        ui.engineChips.visibility = View.GONE
+        ui.kokoroSection.visibility = View.VISIBLE
+        ui.cloudSection.visibility = View.GONE
+        ui.voiceChips.clearCheck()
         // Wake word
         refreshers += Setup.bindRows(activity, ui.wakeRow, listOf(Setup.Item.WAKE_WORD, Setup.Item.SPEECH))
         ui.customWake.text = getString(R.string.wake_phrase_value, settings.wakePromptPhrase)
@@ -166,8 +133,7 @@ class SettingsFragment : Fragment() {
         super.onPause()
         Downloads.unlisten(onDownload)
         if (_ui == null) return
-        if (settings.voiceEngine == "kokoro") Kokoro.prerender(requireContext(), settings.kokoroSpeaker, settings.voiceSpeed)
-        saveCloudFields()
+        Kokoro.prerender(requireContext(), settings.kokoroSpeaker, settings.voiceSpeed)
         settings.personalNotes = ui.notes.text.toString()
         settings.appTips = ui.appTips.text.toString()
         settings.maxSteps = ui.maxSteps.text.toString().toIntOrNull()?.coerceIn(5, 200) ?: 40
@@ -181,57 +147,14 @@ class SettingsFragment : Fragment() {
         _ui = null
     }
 
-    /** The cloud voice whose settings are in the fields right now, if any. */
-    private var shownCloud: String? = null
-
-    private fun showVoiceSection() {
-        val engine = settings.voiceEngine
-        ui.kokoroSection.visibility = if (engine == "kokoro") View.VISIBLE else View.GONE
-        val preset = CLOUD_VOICES.firstOrNull { it.id == engine && it.id != "gemini" }
-        ui.cloudSection.visibility = if (preset != null) View.VISIBLE else View.GONE
-        ui.voiceError.visibility = View.GONE
-        shownCloud = preset?.id
-        if (preset == null) return
-        val config = settings.cloudVoice(preset.id)
-        ui.cloudHint.setText(preset.keyHint)
-        ui.cloudKeyLayout.hint = getString(if (preset.needsKey) R.string.api_key else R.string.api_key_optional)
-        ui.cloudVoice.setText(config.voice)
-        ui.cloudVoiceHint.setText(preset.voiceHint)
-        ui.cloudModel.setText(config.model)
-        ui.cloudUrl.setText(config.baseUrl)
-        ui.cloudKey.setText(config.apiKey)
-        ui.cloudUrlLayout.visibility = if (preset.editableUrl) View.VISIBLE else View.GONE
-    }
-
-    private fun saveCloudFields() {
-        val id = shownCloud ?: return
-        val ui = _ui ?: return
-        val preset = CLOUD_VOICES.first { it.id == id }
-        settings.saveCloudVoice(CloudVoiceConfig(
-            id = id,
-            apiKey = ui.cloudKey.text.toString(),
-            model = ui.cloudModel.text.toString().ifBlank { preset.defaultModel },
-            voice = ui.cloudVoice.text.toString(),
-            baseUrl = if (preset.editableUrl) ui.cloudUrl.text.toString().ifBlank { preset.defaultBaseUrl } else preset.defaultBaseUrl,
-        ))
-    }
-
     private fun speedText(v: Float) = getString(R.string.voice_speed, v)
 
     private fun previewVoice() {
-        saveCloudFields()
-        val cloud = CLOUD_VOICES.firstOrNull { it.id == settings.voiceEngine && it.id != "gemini" }
-        if (cloud != null && cloud.needsKey && settings.cloudVoice(cloud.id).apiKey.isBlank()) {
-            Toast.makeText(requireContext(), getString(R.string.add_key_first, cloud.name), Toast.LENGTH_SHORT).show()
+        if (!Kokoro.isInstalled(requireContext())) {
+            Toast.makeText(requireContext(), getString(R.string.kokoro_not_downloaded), Toast.LENGTH_SHORT).show()
             return
         }
-        if (settings.voiceEngine == "kokoro" && !Kokoro.isInstalled(requireContext())) {
-            Toast.makeText(requireContext(), getString(R.string.kokoro_not_downloaded), Toast.LENGTH_SHORT).show()
-        }
-        val voice = when {
-            cloud != null -> "${cloud.name}"
-            else -> KOKORO_VOICES.firstOrNull { it.sid == settings.kokoroSpeaker }?.name ?: "Jarvis"
-        }
+        val voice = KOKORO_VOICES.firstOrNull { it.sid == settings.kokoroSpeaker }?.name ?: "Kokoro"
         ui.previewButton.isEnabled = false
         ui.previewButton.text = getString(R.string.speaking_ellipsis)
         val speaker = preview ?: Speaker(requireContext()).also { preview = it }
@@ -239,15 +162,13 @@ class SettingsFragment : Fragment() {
             _ui?.let {
                 it.previewButton.isEnabled = true
                 it.previewButton.setText(R.string.preview_voice)
-                // If the voice had a problem, say so here rather than failing silently.
                 val error = speaker.lastError
-                // A voice that can't keep up with its own speech has to pause; say why.
-                val factor = Kokoro.realTimeFactor?.takeIf { cloud == null && error == null && settings.voiceEngine == "kokoro" && it > 1.1f }
+                val factor = Kokoro.realTimeFactor?.takeIf { error == null && it > 1.1f }
                 it.voiceError.visibility = if (error != null || factor != null) View.VISIBLE else View.GONE
-                it.voiceError.text = when {
-                    factor != null -> it.root.context.getString(R.string.kokoro_slow, factor)
-                    cloud != null -> it.root.context.getString(R.string.played_backup, error)
-                    else -> it.root.context.getString(R.string.kokoro_problem, error)
+                it.voiceError.text = if (factor != null) {
+                    it.root.context.getString(R.string.kokoro_slow, factor)
+                } else {
+                    it.root.context.getString(R.string.kokoro_problem, error)
                 }
             }
         }
