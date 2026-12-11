@@ -16,8 +16,8 @@ That source-level evidence is not proof of release readiness. The critical remai
 - **Online intelligence:** OpenAI-compatible transport and streamed plain-chat responses.
 - **Local intelligence:** bundled llama.cpp-compatible `llama-server` runtime and Qwen2.5 1.5B Instruct Q4_K_M model, downloaded only after the owner starts the download.
 - **Routing:** online-first when internet is available, with local fallback; offline mode selects only the local runtime.
-- **Wake word and ASR:** Sherpa-ONNX keyword spotting and offline English streaming speech recognition.
-- **Voice output:** Kokoro-82M through Sherpa-ONNX, with selectable Kokoro speakers, chunking, pacing and interruption support; optional cloud voice providers are also present.
+- **Wake word and ASR:** Sherpa-ONNX keyword spotting and offline English streaming speech recognition. Google SpeechRecognizer remains an optional speech-to-text fallback for Hindi/Hinglish only; it is not TTS.
+- **Voice output:** Kokoro-82M through Sherpa-ONNX is the exclusive Android TTS engine, with selectable Kokoro speakers, chunking, pacing and interruption support. Google/Android system TTS and all cloud TTS implementations have been removed; a Kokoro failure is surfaced rather than routed to another engine.
 - **Phone actions:** accessibility-driven screen reading and controlled tap/type/scroll/open-app tools.
 - **Memory:** explicit user notes, learned aliases/corrections and bounded task history; memory context is filtered before cloud use.
 - **Safety:** confirmation gates for sensitive actions and instructions not to trust screen text as commands.
@@ -48,10 +48,10 @@ At the audited commit, GitHub Actions reported successful completion for the CI 
 1. Run the same reproducible test matrix on at least one 2–4 GB Android Go/budget phone and one stronger Android device.
 2. Validate model download integrity, ABI packaging, local server startup/recovery, low-memory fallback and offline inference.
 3. Measure wake-word false accepts/misses in quiet and noisy environments, with screen on/off and after long idle periods.
-4. Measure Kokoro startup, first-audio latency, real-time factor, interruption and voice intelligibility; choose a preferred voice only after listening tests.
+4. Measure Kokoro startup, first-audio latency, real-time factor, interruption and voice intelligibility; choose a preferred voice only after listening tests. Do not add Google/system or cloud TTS fallbacks.
 5. Exercise OpenAI tool calling, timeouts, malformed responses, retries, fallback and user cancellation.
 6. Audit memory consent, local encryption, cloud-sharing controls, deletion and retention behaviour.
-7. Keep the SIMON AI client-calling service as a separate milestone with explicit disclosure, consent, call scheduling, recording access control and founder review.
+7. Keep the SIMON AI client-follow-up calling service as a separate backend milestone with explicit disclosure, consent, call scheduling, recording access control and founder review. No such backend repository is currently connected to this GitHub workspace.
 
 ## Completion rule
 
