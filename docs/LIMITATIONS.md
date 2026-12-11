@@ -1,7 +1,7 @@
 # Limitations (read this before trusting a claim)
 
 **Android**
-- No app can be guaranteed to run forever in the background. SIMON uses a foreground service and checks the microphone and the model server before use, and recovers when it can. Battery optimisation, the Realme process manager or low memory can still stop things; the settings in INSTALL.md reduce this, they do not remove it.
+- No app can be guaranteed to run forever in the background. SIMON uses a foreground service and checks the microphone and the model server before use, and recovers when it can. Battery optimisation, the device manufacturer's process manager or low memory can still stop things; the settings in INSTALL.md reduce this, they do not remove it.
 - Android 10+ blocks apps from switching Wi-Fi, Bluetooth or airplane mode directly; SIMON opens the right settings page and says so.
 - Contact calls can use a spoken confirmation tied to the selected number. For a sensitive or ambiguous on-screen control, the person reviews and taps the control on the phone.
 - Alarms and timers are handed to your clock app; Android gives no confirmation, so SIMON says "I've asked your clock app".
@@ -39,6 +39,7 @@
 - No claim of reliability is made. The change is a hypothesis-driven fix (see ARCHITECTURE). Screen-off behaviour depends on the phone's background-microphone policy. Detection rates exist for synthetic speech only (`RealEngineTestTuning`: Kokoro voices at several volumes over added hiss); there are none for a real voice on a phone. In a noisy room a quiet voice is still missed: gain cannot separate speech from noise that is as loud as it is.
 
 **Calls and contacts**
+- The Android Telecom integration is manual call control only (answer, decline, end, return to call and audio route). It does not conduct AI conversations with cellular callers, auto-answer or record calls. The separate SIMON AI client-follow-up calling service is not included in this repository and remains a separate backend milestone.
 - Names are matched in Latin and Devanagari scripts; nicknames you use that are not in the contact list are not guessed. A call is never placed on a guess (weak matches are always confirmed). Without the call permission SIMON opens the dialer instead. "Call connected" is claimed only if the phone-state permission lets it see the call.
 - Calls through WhatsApp or other apps are not supported by this fast path.
 
