@@ -29,8 +29,9 @@ That source-level evidence is not proof of release readiness. The critical remai
 3. **Voice suitability is not established.** The bundled Kokoro English voices are documented as British and American. A distinct Zambian English male voice has not been verified. Do not describe it as available until a real voice is tested and selected.
 4. **Offline speech language coverage is limited.** The documented offline ASR and Kokoro voice pipeline are English-only. Other-language paths may rely on online/system recognition.
 5. **Memory is intentionally limited.** Explicit notes and task context are retained, but complete conversation transcripts and searchable long-term chat history are not implemented.
-6. **Phone automation is inherently fragile.** Accessibility labels and layouts can change between app versions. Each consequential action needs current-screen verification and explicit confirmation where required.
-7. **The separate AI caller is not the Android assistant.** Client intake, call scheduling, disclosure/consent, recording, summaries and founder review require their own end-to-end service validation.
+6. **Credential-at-rest protection needs a dedicated security review.** The current Settings implementation serializes provider API keys into app-private SharedPreferences. App-private storage limits access by other apps, but this is not the same as Android Keystore-backed encryption. Review and migrate secrets to encrypted storage before production distribution, with a safe migration and no key loss.
+7. **Phone automation is inherently fragile.** Accessibility labels and layouts can change between app versions. Each consequential action needs current-screen verification and explicit confirmation where required.
+8. **The separate AI caller is not the Android assistant.** Client intake, call scheduling, disclosure/consent, recording, summaries and founder review require their own end-to-end service validation.
 
 ## CI evidence
 
