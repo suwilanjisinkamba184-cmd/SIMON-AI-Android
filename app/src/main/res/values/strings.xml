@@ -253,4 +253,5 @@
     <string name="steps_load_failed">Couldn’t load the recorded steps.</string>
     <string name="no_steps">No steps were recorded for this task.</string>
     <string name="step_of">Step %1$d of %2$d\n\n%3$s</string>
+    <string name="share_to_simon">Share with SIMON</string>
 </resources>
