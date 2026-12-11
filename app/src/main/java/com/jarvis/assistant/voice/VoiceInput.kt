@@ -24,7 +24,7 @@ import com.k2fsa.sherpa.onnx.OnlineStream
 import com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig
 import java.io.File
 
-/** The "Hey Jarvis" keyword model: a 17 MB download, of which only ~5 MB of int8 files are kept. */
+/** The "Wake up Simon" keyword model: a 17 MB download, of which only ~5 MB of int8 files are kept. */
 object WakeModel {
     const val URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/kws-models/sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01.tar.bz2"
     const val ENCODER = "encoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx"
@@ -49,7 +49,7 @@ object SpeechModel {
 
 /**
  * Owns the microphone. Listens for the wake word, then transcribes the command from the same
- * audio stream, so nothing is lost between "Hey Jarvis" and what follows. Everything runs on
+ * audio stream, so nothing is lost between "Wake up Simon" and what follows. Everything runs on
  * the phone. Callbacks are delivered on the main thread.
  */
 class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
@@ -307,7 +307,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
 
     /**
      * Keeps the microphone open. If Android takes it away (another app, a call, a dead audio object) or silences it, the
-     * microphone is reopened with a growing pause, instead of leaving "Hey Jarvis" deaf until the service restarts.
+     * microphone is reopened with a growing pause, instead of leaving "Wake up Simon" deaf until the service restarts.
      */
     private fun loop(gen: Int) {
         var failures = 0
@@ -351,7 +351,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
             // The "voice call" source switches on the phone's echo cancellation, so Jarvis's own voice
             // is largely removed from what the microphone hears and the user can talk over it.
             // Idle listening uses the plain recognition source: the "voice call" source runs the phone's call-quality noise
-            // suppression and gain control, which flattens quiet or distant speech and makes "Hey Jarvis" much harder to
+            // suppression and gain control, which flattens quiet or distant speech and makes "Wake up Simon" much harder to
             // catch. The call source (with echo cancellation) is used only while Jarvis is talking, so the user can interrupt.
             val withEcho = wantsEchoCancellation()
             openedWithEcho = withEcho
