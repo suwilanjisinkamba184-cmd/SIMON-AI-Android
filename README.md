@@ -59,7 +59,7 @@ Phone assistants can answer questions, but most of them can't use your apps for 
 - **"Wake up Simon" wake word.** Offline keyword spotting with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), so no audio leaves the phone while it waits.
 - **Talk naturally.** Talk over SIMON to interrupt it, or just say "stop". After it answers, carry on without the wake word ("...and tell her I'll be late"); it remembers the last few exchanges. Say "Wake up Simon" during a task to stop or redirect it.
 - **One-breath commands.** "Wake up Simon, turn on the flashlight" works without waiting for a prompt. If you pause after "Wake up Simon", it asks "Yes?".
-- **Offline speech recognition** with a streaming Zipformer model. Quiet voices, like someone across the room, are boosted automatically. Google's recognizer is used only if you skip that download.
+- **Offline speech recognition** with a streaming Zipformer model. Quiet voices, like someone across the room, are boosted automatically. Google's SpeechRecognizer is an optional speech-to-text (ASR) fallback only; all speech synthesis remains Kokoro.
 - **One speech engine: Kokoro.** [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) runs on the phone through sherpa-onnx. Choose from the voices actually included in the installed model. Every SIMON spoken response uses Kokoro, online or offline; there is no Google/Android system TTS or cloud TTS fallback.
 
 - **A voice that keeps up with the conversation.** Kokoro starts speaking after the first clause of a reply and makes each next sentence while the current one plays, so there is no silence between them. It measures how fast your phone makes speech and adjusts to it. See [Voice speed](#voice-speed).
