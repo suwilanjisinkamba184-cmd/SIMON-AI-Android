@@ -138,7 +138,13 @@ class SimonInCallService : InCallService() {
     }
 
     override fun onDestroy() {
+        callbacks.forEach { (call, callback) -> runCatching { call.unregisterCallback(callback) } }
+        callbacks.clear()
+        trackedCalls.clear()
+        activeCall = null
+        speakerOn = false
         routeRequest = null
+        runCatching { getSystemService(NotificationManager::class.java)?.cancel(CALL_NOTIFICATION_ID) }
         super.onDestroy()
     }
 }
