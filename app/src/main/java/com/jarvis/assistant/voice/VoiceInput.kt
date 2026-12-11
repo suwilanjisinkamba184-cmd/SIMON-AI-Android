@@ -1,4 +1,4 @@
-package com.jarvis.assistant.voice
+package com.simon.assistant.voice
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -31,8 +31,6 @@ object WakeModel {
     const val DECODER = "decoder-epoch-12-avg-2-chunk-16-left-64.int8.onnx"
     const val JOINER = "joiner-epoch-12-avg-2-chunk-16-left-64.int8.onnx"
     val KEEP_FILES = setOf(ENCODER, DECODER, JOINER, "tokens.txt")
-    /** BPE tokens from the model's bpe.model, with per-keyword boost (:) and threshold (#). Tuned: 18/18 hits, 0/60 false alarms. */
-    const val KEYWORDS = "▁HE Y ▁JA R VI S :2.0 #0.1 @HEY_JARVIS\n▁JA R VI S :2.0 #0.15 @JARVIS\n"
     /** Listened for while SIMON speaks: "stop" cuts it off even when the words are drowned by its own voice. */
     const val STOP_KEYWORD = "▁ST O P :2.0 #0.15 @STOP"
     fun dir(context: Context) = File(context.filesDir, "kws")
@@ -81,7 +79,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
 
     @Volatile var wakeEnabled = true
 
-    /** Use the phone's echo cancellation so the user can talk over Jarvis. Applies when the microphone next opens. */
+    /** Use the phone's echo cancellation so the user can talk over SIMON. Applies when the microphone next opens. */
     @Volatile var echoCancellation = true
 
     // While SIMON speaks with the microphone open: the words it's saying, so its own echo isn't
@@ -94,9 +92,9 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
     private var stopStream: OnlineStream? = null // audio thread only
     private var echoFor: Set<String>? = null
     private val sinceSpeaking = ArrayDeque<FloatArray>() // last few seconds while SIMON speaks
-    /** For diagnostics: what was heard while Jarvis was speaking, phrase by phrase. */
+    /** For diagnostics: what was heard while SIMON was speaking, phrase by phrase. */
     val echoLog = mutableListOf<String>()
-    /** For diagnostics: what was last heard while Jarvis was speaking. */
+    /** For diagnostics: what was last heard while SIMON was speaking. */
     @Volatile var lastEchoHeard = ""
         private set
     /** SIMON's words to strip from the start of a command that began by talking over it. */
@@ -137,8 +135,8 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
     val hasWakeWord get() = spotter != null
 
     /**
-     * Keep listening while Jarvis says [spoken], so the user can interrupt by talking (or by saying
-     * "Jarvis" or "stop"). [bargeIn] runs on the main thread when they do, with stop = true if they
+     * Keep listening while SIMON says [spoken], so the user can interrupt by talking (or by saying
+     * "SIMON" or "stop"). [bargeIn] runs on the main thread when they do, with stop = true if they
      * just said "stop"; otherwise the words they said are waiting for the next [listenForCommand].
      */
     fun listenWhileSpeaking(spoken: String, bargeIn: (stop: Boolean) -> Unit) {
@@ -290,7 +288,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
     /** True while the microphone is open in "voice call" mode (echo cancellation on). */
     @Volatile private var openedWithEcho = false
 
-    /** Last time Jarvis was speaking; echo cancellation stays on a little after, so the end of a sentence is not heard as the user. */
+    /** Last time SIMON was speaking; echo cancellation stays on a little after, so the end of a sentence is not heard as the user. */
     @Volatile private var lastSpeakingAt = 0L
 
     private fun wantsEchoCancellation(): Boolean {
@@ -380,7 +378,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
                 errorReads = 0
                 reads++
                 if (reads % 10 == 0 && record.recordingState != AudioRecord.RECORDSTATE_RECORDING) return MicExit.FAILED
-                // Checked every 0.3 s so the call-mode microphone is ready within a moment of Jarvis starting to speak.
+                // Checked every 0.3 s so the call-mode microphone is ready within a moment of SIMON starting to speak.
                 if (reads % 3 == 0 && wantsEchoCancellation() != openedWithEcho) return MicExit.RESTART
                 if (reads == 10 && micProblemReported) {
                     micProblemReported = false
@@ -440,7 +438,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
                             synchronized(lock) {
                                 afterWake.clear()
                                 capturedPhrase = if (hit == "CUSTOM") phrase else ""
-                                afterWake.addAll(recent) // includes "Jarvis" itself; clean() strips it from the text
+                                afterWake.addAll(recent) // includes "SIMON" itself; clean() strips it from the text
                                 capturing = recognizer != null
                             }
                             recent.clear()
@@ -583,7 +581,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
         private const val SILENT_READS = 50          // 5 s of exact zeros = the microphone is blocked
         private const val MAX_BLOCKED_RESTARTS = 2   // after that, assume the phone really outputs digital silence
 
-        /** Words that mean "be quiet" when said over Jarvis. */
+        /** Words that mean "be quiet" when said over SIMON. */
         val STOP_WORDS = setOf("stop", "wait", "cancel", "quiet", "enough", "pause", "hold", "shush")
 
         /** Lower-case words, letters and apostrophes only. */
@@ -603,12 +601,12 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
             }
         }
 
-        /** Whether [word] is something Jarvis said: the same word, nearly, or part of a longer one. */
+        /** Whether [word] is something SIMON said: the same word, nearly, or part of a longer one. */
         private fun isEcho(word: String, spoken: Set<String>) = spoken.any {
             it == word || (word.length >= 4 && editDistance(word, it) <= 1) || (word.length >= 3 && it.length > word.length && word in it)
         }
 
-        /** Whether [heard] is someone talking over Jarvis, rather than Jarvis hearing itself say [spoken]. */
+        /** Whether [heard] is someone talking over SIMON, rather than SIMON hearing itself say [spoken]. */
         fun isBargeIn(heard: String, spoken: Set<String>): Boolean {
             val foreign = words(heard).filter { w -> !isEcho(w, spoken) }
             if (foreign.any { it in STOP_WORDS }) return true
@@ -624,7 +622,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
             return ws.drop(i).joinToString(" ")
         }
 
-        /** "Stop", "never mind" and the like: the user wants Jarvis to stop, not to do something. */
+        /** "Stop", "never mind" and the like: the user wants SIMON to stop, not to do something. */
         fun isStopCommand(text: String): Boolean {
             val t = words(text).joinToString(" ")
             return t in setOf("stop", "stop it", "stop that", "stop talking", "cancel", "cancel that", "never mind", "nevermind",
@@ -640,8 +638,8 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
 
         /**
          * Removes the wake word (and anything before it) from the front of a transcript, plus SIMON's
-         * own "Yes?" prompt. The recogniser spells the wake word inconsistently ("Jarvis", "Arvis",
-         * "Page Arvis"), so any of the first three words within one letter of "jarvis" counts.
+         * own "Yes?" prompt. The recogniser spells the wake word inconsistently ("SIMON", "Arvis",
+         * "Page Arvis"), so any of the first three words within one letter of "simon" counts.
          */
         fun clean(raw: String, wakePhrase: String = ""): String {
             val words = raw.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
@@ -658,7 +656,7 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
                     val two = if (i + 1 < words.size) one + letters(words[i + 1]) else ""
                     when {
                         one.length >= 4 && editDistance(one, "simon") <= 1 -> { cut = i + 1; break }
-                        two.length >= 5 && editDistance(two, "simon") <= 1 -> { cut = i + 2; break } // "jar vis"
+                        two.length >= 5 && editDistance(two, "simon") <= 1 -> { cut = i + 2; break } // "si mon"
                     }
                 }
             }
