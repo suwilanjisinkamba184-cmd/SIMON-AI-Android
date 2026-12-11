@@ -241,12 +241,11 @@ app/src/main/java/com/SIMON-AI-Android/assistant/
 │   ├── AnthropicSession.kt        # retained transport adapter; not selectable in the app
 │   └── OpenAiCompatibleSession.kt # OpenAI-compatible transport adapter
 ├── accessibility/
-│   ├── SIMONAccessibilityService.kt  # taps, typing, gestures, screenshots
+│   ├── JarvisAccessibilityService.kt  # taps, typing, gestures, screenshots
 │   └── ScreenReader.kt                # screen → numbered element list
 ├── voice/
 │   ├── VoiceInput.kt         # microphone, wake word and offline speech recognition
 │   ├── MicGain.kt            # lifts a normal or quiet voice to the level the models expect
-│   ├── Kokoro.kt             # on-device neural voice
 │   ├── SpeechChunks.kt       # cuts text into short pieces so speech starts sooner
 │   ├── SpeechPacer.kt        # sizes each piece to how fast this phone makes speech
 │   ├── Cpu.kt                # how many threads the voice model uses (the phone's fast cores)
@@ -256,7 +255,7 @@ app/src/main/java/com/SIMON-AI-Android/assistant/
 │   ├── CommandListener.kt    # Google speech recognizer fallback
 │   └── ModelDownloader.kt    # downloads and safely unpacks the models
 ├── service/
-│   ├── SIMONService.kt      # foreground service: wake → listen → act → reply
+│   ├── JarvisService.kt       # foreground service: wake → listen → act → reply
 │   └── BootReceiver.kt
 ├── ui/                       # Home, Models, Settings, onboarding, task island
 ├── Settings.kt               # preferences, providers and model profiles
