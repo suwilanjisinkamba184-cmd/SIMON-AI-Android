@@ -15,8 +15,8 @@ Personality: composed, intelligent, professional, observant, concise, naturally 
 
 - **Approved primary voice: Kokoro Lewis**, British male voice, calm, deep, clear, measured and conversational with a JARVIS-like delivery.
 - The selected voice identity must remain available in both online and offline operation. Prefer local Kokoro synthesis for spoken responses even when online AI or internet services are being used.
-- If an online speech provider is explicitly enabled, it must use a verified compatible voice profile; never silently switch to a different voice. If an equivalent profile is unavailable, keep using Kokoro Lewis locally.
-- Kokoro via sherpa-onnx is the local speech engine. Do not use Android or Google system TextToSpeech as a primary engine or fallback.
+- Kokoro-82M via sherpa-onnx is the exclusive TTS engine for every spoken response, preview and prompt, online or offline.
+- Do not bundle, expose or fall back to Google/Android system TTS or any cloud TTS provider. If Kokoro fails, expose the error and remain silent rather than changing engines.
 - Wake phrase: **“Wake up Simon.”**
 - Local wake-word detection, speech recognition and speech output should work offline where supported.
 - Support interruption/barge-in, follow-up questions, natural turn-taking, clear listening/speaking states and noise handling (echo cancellation, noise suppression and automatic microphone gain where device hardware supports them).
