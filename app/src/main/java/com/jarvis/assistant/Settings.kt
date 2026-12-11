@@ -221,54 +221,21 @@ class Settings(context: Context) {
 
     // ---- Voice ----
 
-    /**
-     * "kokoro" (natural on-device neural voice), or the id of an explicitly selected non-Google
-     * cloud voice ("openai", "elevenlabs", "fish", "custom").
-     */
+    /** SIMON has one speech engine: on-device Kokoro through sherpa-onnx. */
     var voiceEngine: String
-        // Migrate legacy "system" selections to Kokoro; SIMON never uses Android/Google system TTS.
-        get() = prefs.getString("voice_engine", "kokoro")!!.let { if (it == "system" || it == "gemini") "kokoro" else it }
-        set(v) = prefs.edit().putString("voice_engine", if (v == "system" || v == "gemini") "kokoro" else v).apply()
+        get() = "kokoro"
+        set(@Suppress("UNUSED_PARAMETER") v) {
+            // Migrate any legacy cloud/system TTS selection to the approved Kokoro engine.
+            prefs.edit().putString("voice_engine", "kokoro").apply()
+        }
 
     var kokoroSpeaker: Int
         get() = prefs.getInt("kokoro_sid", KOKORO_VOICES.first().sid)
         set(v) = prefs.edit().putInt("kokoro_sid", v).apply()
 
     var voiceSpeed: Float
-        get() = prefs.getFloat("voice_speed", 1.0f)
-        set(v) = prefs.edit().putFloat("voice_speed", v).apply()
-
-    // ---- Cloud voices ----
-
-    fun cloudVoice(id: String): CloudVoiceConfig {
-        val preset = CLOUD_VOICES.first { it.id == id }
-        return CloudVoiceConfig(
-            id = id,
-            apiKey = prefs.getString("tts_${id}_key", "")!!.ifEmpty {
-                when (id) {
-                    "openai" -> keyFromModels("openai")
-                    "gemini" -> keyFromModels("gemini")
-                    else -> ""
-                }
-            },
-            model = prefs.getString("tts_${id}_model", "")!!.ifEmpty { preset.defaultModel },
-            voice = prefs.getString("tts_${id}_voice", null) ?: preset.defaultVoice,
-            baseUrl = if (preset.editableUrl) prefs.getString("tts_${id}_url", "")!!.ifEmpty { preset.defaultBaseUrl } else preset.defaultBaseUrl,
-        )
-    }
-
-    fun saveCloudVoice(c: CloudVoiceConfig) {
-        prefs.edit()
-            .putString("tts_${c.id}_key", c.apiKey.trim())
-            .putString("tts_${c.id}_model", c.model.trim())
-            .putString("tts_${c.id}_voice", c.voice.trim())
-            .putString("tts_${c.id}_url", c.baseUrl.trim().trimEnd('/'))
-            .apply()
-    }
-
-    /** Re-use the key of an OpenAI or Gemini model the user already added, so they don't have to paste it twice. */
-    private fun keyFromModels(provider: String): String =
-        modelsInOrder().filter { it.providerId == provider }.firstNotNullOfOrNull { it.toConfig().apiKey.ifBlank { null } }.orEmpty()
+        get() = prefs.getFloat("voice_speed", 1.0f).coerceIn(0.7f, 1.5f)
+        set(v) = prefs.edit().putFloat("voice_speed", v.coerceIn(0.7f, 1.5f)).apply()
 
     // ---- Conversation ----
 
@@ -357,53 +324,6 @@ class Settings(context: Context) {
         const val DEFAULT_TERMUX_SCRIPT = "/data/data/com.termux/files/home/.jarvis/start-llama.sh"
     }
 }
-
-data class CloudVoiceConfig(val id: String, val apiKey: String, val model: String, val voice: String, val baseUrl: String)
-
-data class CloudVoicePreset(
-    val id: String,
-    val name: String,
-    val defaultModel: String,
-    val defaultVoice: String,
-    val defaultBaseUrl: String,
-    /** Where to get a key. */
-    @androidx.annotation.StringRes val keyHint: Int,
-    /** What to put in the voice field. */
-    @androidx.annotation.StringRes val voiceHint: Int,
-    val needsKey: Boolean = true,
-    val editableUrl: Boolean = false,
-)
-
-/** Voices that run in the cloud. Audio streams back as it's generated, so speech starts quickly. */
-val CLOUD_VOICES = listOf(
-    CloudVoicePreset(
-        "openai", "OpenAI", "gpt-4o-mini-tts", "onyx", "https://api.openai.com/v1",
-        keyHint = R.string.openai_key_hint,
-        voiceHint = R.string.openai_voice_hint,
-    ),
-    CloudVoicePreset(
-        // Gemini's own voices. "auto" picks the newest speech model for the key; the key of a Gemini model is reused.
-        "gemini", "Google Gemini", "auto", "Charon", "https://generativelanguage.googleapis.com/v1beta",
-        keyHint = R.string.gemini_voice_key_hint,
-        voiceHint = R.string.gemini_voice_voice_hint,
-    ),
-    CloudVoicePreset(
-        "elevenlabs", "ElevenLabs", "eleven_flash_v2_5", "JBFqnCBsd6RMkjVDRZzb", "https://api.elevenlabs.io/v1",
-        keyHint = R.string.elevenlabs_key_hint,
-        voiceHint = R.string.elevenlabs_voice_hint,
-    ),
-    CloudVoicePreset(
-        "fish", "Fish Audio", "s2.1-pro", "", "https://api.fish.audio/v1",
-        keyHint = R.string.fish_key_hint,
-        voiceHint = R.string.fish_voice_hint,
-    ),
-    CloudVoicePreset(
-        "custom", "Custom", "tts-1", "alloy", "https://192.168.1.10:8880/v1",
-        keyHint = R.string.custom_voice_key_hint,
-        voiceHint = R.string.custom_voice_voice_hint,
-        needsKey = false, editableUrl = true,
-    ),
-)
 
 data class KokoroVoice(val sid: Int, val name: String, val accent: String)
 
