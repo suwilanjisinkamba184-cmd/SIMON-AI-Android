@@ -271,6 +271,21 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("share_memory_cloud", false)
         set(v) = prefs.edit().putBoolean("share_memory_cloud", v).apply()
 
+    /** Local date (yyyy-MM-dd) of the last daily greeting; persists across service restarts. */
+    var lastGreetingDate: String?
+        get() = prefs.getString("last_greeting_date", null)
+        set(v) = prefs.edit().putString("last_greeting_date", v).apply()
+
+    /** Speak chat replies sentence by sentence while the model is still generating them. */
+    var streamReplies: Boolean
+        get() = prefs.getBoolean("stream_replies", true)
+        set(v) = prefs.edit().putBoolean("stream_replies", v).apply()
+
+    /** Save eligible task history and replay steps locally on this device. */
+    var rememberTasks: Boolean
+        get() = prefs.getBoolean("remember_tasks", true)
+        set(v) = prefs.edit().putBoolean("remember_tasks", v).apply()
+
     // ---- On-device model runtime (llama-server shipped inside the app) ----
 
     /** Use SIMON's private on-device model server. The model is downloaded only after owner action. */
