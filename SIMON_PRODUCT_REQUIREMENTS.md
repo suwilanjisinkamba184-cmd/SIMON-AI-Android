@@ -11,8 +11,8 @@
 - Wake phrase: "Wake up Simon".
 - Local speech recognition and wake-word detection should work offline where supported.
 - Selected voice: Kokoro Lewis, a British male voice, is the approved primary SIMON voice. Keep this voice profile available in both online and offline operation. Prefer local Kokoro synthesis even when online services are used for reasoning or network tasks, so connectivity does not silently change the spoken identity.
-- Kokoro via sherpa-onnx is the primary local speech engine. Do not use Android/Google system TextToSpeech as a primary engine or fallback.
-- Optional non-Google cloud speech may be used only when explicitly configured and only when a compatible voice profile preserves the selected identity; never switch voices silently. If a matching cloud voice is unavailable, continue using local Kokoro.
+- Kokoro-82M via sherpa-onnx is the only approved text-to-speech engine in the Android build. Every spoken response, preview, prompt and notification voice must use Kokoro, whether the LLM is online or offline.
+- Do not include Google/Android system TextToSpeech, Google Gemini speech, OpenAI TTS, ElevenLabs, Fish Audio or custom cloud TTS as a selectable engine, fallback or runtime dependency. If Kokoro is unavailable or fails, show a clear error; do not switch engines.
 - If Kokoro is unavailable or fails, surface a clear error; do not silently switch to system TTS.
 - Support barge-in/interruption and short follow-up conversations.
 - Voice recognition should use available echo cancellation, noise suppression and microphone gain controls where supported by the device. Measure performance in real environments; do not promise perfect recognition in all noise.
@@ -59,7 +59,7 @@
 - Provide a reliable way to return to an ongoing call and handle waiting/multiple calls.
 - No call recording by default. Any later recording feature requires explicit consent and applicable legal review.
 - Android Telecom, RoleManager ROLE_DIALER, InCallService, audio routing, ringtone handling and OEM/carrier constraints require implementation and physical-device testing. Public Android APIs do not guarantee generated speech can be injected into every cellular-call uplink.
-- Current PR contains call management, manual answer/reject/end controls, an ongoing-call return notification and speaker routing. Automatic answering is deliberately disabled until AI disclosure and a supported caller-audio conversation are implemented. The app is not yet a verified full conversational AI call assistant.
+- This Android repository contains Telecom call management, manual answer/reject/end controls, an ongoing-call return notification and speaker routing only. Auto-answer is hard-disabled. No cellular caller conversation or call recording is implemented. The separate SIMON AI client-follow-up calling service is a distinct backend/service project and is not present in the connected repositories; do not mark it complete based on this Android call-control foundation.
 
 ## UI/UX direction
 - Premium dark visual identity: near-black surfaces, metallic gold #C5A45A, silver #BFC3C7, white and restrained grey.
