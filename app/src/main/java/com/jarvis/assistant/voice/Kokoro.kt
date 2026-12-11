@@ -138,7 +138,7 @@ object Kokoro {
             if (!AudioOut.isCurrent(ticket)) speech.cancelled = true // stop making what nobody will hear
             Log.i(TAG, "timing firstAudio=${if (firstAudioAt == 0L) -1 else firstAudioAt - queuedAt}ms " +
                 "total=${SystemClock.elapsedRealtime() - queuedAt}ms prepared=$wasPrepared chars=${text.length}")
-            // Nothing was heard because Kokoro failed: let the caller say it with another voice instead of staying silent.
+            // Nothing was heard because Kokoro failed: report the failure; no alternate TTS engine exists.
             val silent = firstAudioAt == 0L && (failedHere || speech.failed)
             if (AudioOut.isCurrent(ticket)) main.post(if (silent && onFailed != null) onFailed else onDone)
         }
