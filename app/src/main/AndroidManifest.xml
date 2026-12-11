@@ -35,9 +35,6 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
-        <intent>
-            <action android:name="android.intent.action.TTS_SERVICE" />
-        </intent>
     </queries>
 
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
@@ -104,7 +101,7 @@
         <activity
             android:name=".ui.ShareTextActivity"
             android:exported="true"
-            android:label="@string/share_to_jarvis"
+            android:label="@string/share_to_simon"
             android:excludeFromRecents="true"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>

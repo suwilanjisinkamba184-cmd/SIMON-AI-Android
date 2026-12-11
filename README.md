@@ -59,8 +59,9 @@ Phone assistants can answer questions, but most of them can't use your apps for 
 - **"Wake up Simon" wake word.** Offline keyword spotting with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), so no audio leaves the phone while it waits.
 - **Talk naturally.** Talk over SIMON to interrupt it, or just say "stop". After it answers, carry on without the wake word ("...and tell her I'll be late"); it remembers the last few exchanges. Say "Wake up Simon" during a task to stop or redirect it.
 - **One-breath commands.** "Wake up Simon, turn on the flashlight" works without waiting for a prompt. If you pause after "Wake up Simon", it asks "Yes?".
-- **Offline speech recognition** with a streaming Zipformer model. Quiet voices, like someone across the room, are boosted automatically. Google's recognizer is used only if you skip that download.
-- **Your choice of voice.** [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) runs on the phone with 11 voices (British and American), or use a cloud voice from **Google Gemini** (reuses your Gemini key), **OpenAI**, **ElevenLabs**, **Fish Audio** or any OpenAI-compatible server. If a cloud voice can't be reached, SIMON falls back to Kokoro or the phone's own voice.
+- **Offline speech recognition** with a streaming Zipformer model. Quiet voices, like someone across the room, are boosted automatically. Google's SpeechRecognizer is an optional speech-to-text (ASR) fallback only; all speech synthesis remains Kokoro.
+- **One speech engine: Kokoro.** [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) runs on the phone through sherpa-onnx. Choose from the voices actually included in the installed model. Every SIMON spoken response uses Kokoro, online or offline; there is no Google/Android system TTS or cloud TTS fallback.
+
 - **A voice that keeps up with the conversation.** Kokoro starts speaking after the first clause of a reply and makes each next sentence while the current one plays, so there is no silence between them. It measures how fast your phone makes speech and adjusts to it. See [Voice speed](#voice-speed).
 - SIMON uses the phone's echo cancellation and tells its own voice apart from yours, so it doesn't interrupt itself.
 
@@ -163,7 +164,7 @@ Small local models struggle with long, multi-step phone tasks. If results are un
 
 Simple commands run without the AI model, so they are fast and work offline: "open YouTube", "go back", "scroll down", "volume up", "turn on the flashlight", "pause the music", "set a timer for 5 minutes", "what time is it", "search for pizza near me". Hinglish ("YouTube kholo", "awaaz kam karo") and Devanagari Hindi work too. Anything else goes to the AI as before.
 
-- **AI mode** (Settings > Assistant): *Auto* uses the on-phone model for short simple questions and cloud models for hard, current-events or Hindi ones; *Online* prefers the cloud; *Offline* never leaves the phone. Say "offline mode" / "online mode" / "automatic mode" to switch.
+- **AI mode** (Settings > Assistant): *Auto* and *Online* prefer OpenAI when internet is available and can fall back to SIMON Local on this phone; when internet is unavailable they use the local model. *Offline* uses only the on-device model and never sends assistant requests to a cloud AI provider. Say "offline mode" / "online mode" / "automatic mode" to switch.
 - **Memory**: "when I say yt, open YouTube", "remember that I prefer short answers", "forget my wifi name", "what do you remember". Manage everything in Settings > Assistant > Memories. It stays on the phone.
 - **On-phone model**: SIMON Local uses the built-in runtime and a model stored in app-private internal storage. Download it from Settings when you choose; mobile-data download is separately opt-in. It starts on demand and unloads after inactivity to return RAM. No Termux or external server is required.
 - Design notes and honest limits: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/LIMITATIONS.md](docs/LIMITATIONS.md).
@@ -208,7 +209,7 @@ How it gets there:
 - **Pieces fit the phone.** Kokoro times itself as it speaks. A piece is only as long as can be made before the speech already waiting runs out. On a fast phone pieces grow to 150 characters. On a phone that makes speech slower than it plays they stay at 60 or fewer, so the pauses that can't be avoided are short and mostly fall at commas and full stops.
 - **Lighter on modest phones.** The model runs on the phone's fast cores only (2 to 4 threads). On phones with 4 GB of memory or less it makes shorter pieces, which need less memory.
 
-After a voice preview, Settings tells you if Kokoro takes longer to make speech than to play it on your phone. If it does, a cloud voice or the phone's own voice won't pause.
+After a voice preview, Settings tells you if Kokoro takes longer to make speech than to play it on your phone. If it does, use a shorter response or a faster supported device; SIMON never changes to another TTS engine.
 
 ## Building from source
 
@@ -240,22 +241,21 @@ app/src/main/java/com/SIMON-AI-Android/assistant/
 │   ├── AnthropicSession.kt        # retained transport adapter; not selectable in the app
 │   └── OpenAiCompatibleSession.kt # OpenAI-compatible transport adapter
 ├── accessibility/
-│   ├── SIMONAccessibilityService.kt  # taps, typing, gestures, screenshots
+│   ├── JarvisAccessibilityService.kt  # taps, typing, gestures, screenshots
 │   └── ScreenReader.kt                # screen → numbered element list
 ├── voice/
 │   ├── VoiceInput.kt         # microphone, wake word and offline speech recognition
 │   ├── MicGain.kt            # lifts a normal or quiet voice to the level the models expect
-│   ├── Kokoro.kt             # on-device neural voice
 │   ├── SpeechChunks.kt       # cuts text into short pieces so speech starts sooner
 │   ├── SpeechPacer.kt        # sizes each piece to how fast this phone makes speech
 │   ├── Cpu.kt                # how many threads the voice model uses (the phone's fast cores)
-│   ├── CloudVoice.kt         # Gemini, OpenAI, ElevenLabs, Fish Audio and OpenAI-compatible voices
+│   ├── Voice.kt              # Kokoro-only speech output
 │   ├── AudioOut.kt           # shared speaker output, interruption and loudness for the island
-│   ├── Voice.kt, SystemVoice.kt
+│   ├── Kokoro.kt             # sherpa-onnx local neural TTS
 │   ├── CommandListener.kt    # Google speech recognizer fallback
 │   └── ModelDownloader.kt    # downloads and safely unpacks the models
 ├── service/
-│   ├── SIMONService.kt      # foreground service: wake → listen → act → reply
+│   ├── JarvisService.kt       # foreground service: wake → listen → act → reply
 │   └── BootReceiver.kt
 ├── ui/                       # Home, Models, Settings, onboarding, task island
 ├── Settings.kt               # preferences, providers and model profiles
@@ -265,7 +265,7 @@ app/src/main/java/com/SIMON-AI-Android/assistant/
 ## Privacy and safety
 
 - **Voice privacy.** Wake detection runs on your phone. In Auto and Online modes the system speech recognizer may use its provider's servers.
-- **What gets sent:** while a task is running, the active application's accessible text (and its window image on Android 14 or newer, if you enable screenshots) goes to the model provider you chose. If you pick a cloud voice, the sentences SIMON speaks go to that voice provider. Select Offline to keep assistant processing on-device.
+- **What gets sent:** while a task is running, the active application's accessible text (and its window image on Android 14 or newer, if you enable screenshots) goes to the model provider you chose. Speech synthesis always runs locally through Kokoro; spoken text is not sent to a TTS provider. Select Offline to keep assistant processing on-device.
 - **Task history** stores action descriptions locally when **Remember what tasks I have done** is enabled. Related task titles can be shared with a cloud model if you enable cloud memory sharing. Replay steps stay on the device.
 - **Upgrading an existing profile.** Re-enter its API key once so SIMON can associate the credential with the selected provider and server. Update saved HTTP model or voice URLs to HTTPS.
 - **API keys** are stored in the app's private storage and only sent to the provider they belong to.
@@ -316,6 +316,10 @@ SIMON is built on these open-source projects and models. Each keeps its own lice
 The voice and speech models aren't included in this repository. The app downloads them from the sherpa-onnx releases on first use.
 
 *SIMON is an independent project. It is not affiliated with or endorsed by Marvel, Disney, Anthropic, OpenAI or Google.*
+
+## Call Assistant status
+
+The Android app currently provides Telecom-based manual call controls when SIMON is granted the default Phone role. It does not run an AI conversation with cellular callers, auto-answer, or record calls. The separate SIMON AI client-follow-up calling service is not included in this Android repository and must be audited and built as a separate service.
 
 ## SIMON AI project notes
 

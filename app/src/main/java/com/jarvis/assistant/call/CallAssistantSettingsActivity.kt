@@ -1,12 +1,9 @@
 package com.jarvis.assistant.call
 
-import android.app.Activity
 import android.app.role.RoleManager
-import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -14,17 +11,15 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.materialswitch.MaterialSwitch
-import com.google.android.material.slider.Slider
 import com.jarvis.assistant.R
 
-/** Settings and the explicit Android default-phone-app consent flow. */
+/**
+ * Honest capability screen for SIMON's Android Telecom integration.
+ * This build supports manual call controls only; it does not answer autonomously,
+ * inject generated AI speech into cellular calls, or record calls.
+ */
 class CallAssistantSettingsActivity : AppCompatActivity() {
-    private val policy by lazy { CallAssistantPolicy(this) }
     private lateinit var roleStatus: TextView
-    private lateinit var autoAnswer: MaterialSwitch
-    private lateinit var delayLabel: TextView
-    private lateinit var delay: Slider
 
     private val roleRequest = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         refreshRoleStatus()
@@ -38,19 +33,18 @@ class CallAssistantSettingsActivity : AppCompatActivity() {
             setPadding(dp(20), dp(20), dp(20), dp(28))
             setBackgroundColor(getColor(R.color.bg))
         }
-        val scroll = ScrollView(this).apply {
+        setContentView(ScrollView(this).apply {
             isFillViewport = true
             addView(root)
-        }
-        setContentView(scroll)
+        })
 
         root.addView(TextView(this).apply {
-            text = "SIMON Call Assistant"
+            text = "SIMON Call Controls"
             textSize = 24f
             setTextColor(getColor(R.color.text))
         })
         root.addView(TextView(this).apply {
-            text = "Use Android's supported Telecom role to show incoming calls and let you answer or end them from SIMON."
+            text = "This Android build can display and manage cellular calls when SIMON is selected as the default Phone app."
             textSize = 14f
             setTextColor(getColor(R.color.text_dim))
             setPadding(0, dp(8), 0, dp(18))
@@ -66,67 +60,30 @@ class CallAssistantSettingsActivity : AppCompatActivity() {
             setOnClickListener { requestDialerRole() }
         }, match())
 
-        autoAnswer = MaterialSwitch(this).apply {
-            text = "Auto-answer (not available yet)"
-            setTextColor(getColor(R.color.text))
-            isChecked = false
-            isEnabled = false
-            setOnCheckedChangeListener { _, checked -> policy.autoAnswerEnabled = checked }
-        }
-        root.addView(autoAnswer, match())
-
         root.addView(TextView(this).apply {
-            text = "Auto-answer delay"
-            textSize = 14f
-            setTextColor(getColor(R.color.text))
-            setPadding(0, dp(14), 0, 0)
-        })
-        delayLabel = TextView(this).apply {
-            setTextColor(getColor(R.color.text_dim))
-            textSize = 13f
-        }
-        root.addView(delayLabel)
-        delay = Slider(this).apply {
-            isEnabled = false
-            valueFrom = 3f
-            valueTo = 30f
-            stepSize = 1f
-            value = policy.autoAnswerDelaySeconds.toFloat()
-            addOnChangeListener { _, value, fromUser ->
-                if (fromUser) {
-                    policy.autoAnswerDelaySeconds = value.toInt()
-                    updateDelayLabel()
-                }
-            }
-        }
-        root.addView(delay, match())
-        updateDelayLabel()
-
-        root.addView(MaterialSwitch(this).apply {
-            isEnabled = false
-            text = "Only auto-answer while the screen is locked"
-            setTextColor(getColor(R.color.text))
-            isChecked = policy.answerOnlyWhenScreenLocked
-            setOnCheckedChangeListener { _, checked -> policy.answerOnlyWhenScreenLocked = checked }
-        }, match())
-
-        root.addView(TextView(this).apply {
-            text = "Automatic answering stays disabled until SIMON can reliably disclose that it is an AI assistant to the caller. The current Android call foundation cannot yet conduct that conversation."
-            textSize = 13f
-            setTextColor(getColor(R.color.warn))
-            setPadding(0, dp(14), 0, 0)
-        })
-        root.addView(TextView(this).apply {
-            text = "Safety and platform limits"
+            text = "Available now"
             textSize = 18f
             setTextColor(getColor(R.color.text))
             setPadding(0, dp(22), 0, dp(6))
         })
         root.addView(TextView(this).apply {
-            text = "• Automatic answering is currently disabled.\n• SIMON does not record calls.\n• When AI caller conversations are supported, SIMON will disclose that it is an AI assistant.\n• Android does not provide ordinary apps a universal cellular-call audio uplink for generated speech. Live AI conversations with callers therefore remain disabled until verified on your phone and supported by its dialer/audio implementation."
+            text = "• Incoming-call screen when Android delivers calls to SIMON.\n• Manual answer, decline and end controls.\n• Ongoing-call notification to return to the call.\n• Speaker / earpiece routing through Android Telecom."
             textSize = 13f
             setTextColor(getColor(R.color.text_dim))
         })
+
+        root.addView(TextView(this).apply {
+            text = "AI caller: not active in this Android build"
+            textSize = 18f
+            setTextColor(getColor(R.color.warn))
+            setPadding(0, dp(22), 0, dp(6))
+        })
+        root.addView(TextView(this).apply {
+            text = "SIMON does not currently conduct an AI conversation with a cellular caller, auto-answer calls, or record calls. Android Telecom controls cellular audio; standard Android apps do not have a universal supported path for injecting Kokoro-generated speech into every carrier call. Do not enable unattended answering until a supported two-way audio path, clear AI disclosure, consent handling and physical-device tests are complete. The separate SIMON AI client-follow-up calling service is not part of this Android repository."
+            textSize = 13f
+            setTextColor(getColor(R.color.text_dim))
+        })
+
         root.addView(MaterialButton(this).apply {
             text = "Back"
             setOnClickListener { finish() }
@@ -135,9 +92,16 @@ class CallAssistantSettingsActivity : AppCompatActivity() {
     }
 
     private fun requestDialerRole() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-        val manager = getSystemService(RoleManager::class.java) ?: return
-        if (!manager.isRoleAvailable(RoleManager.ROLE_DIALER) || manager.isRoleHeld(RoleManager.ROLE_DIALER)) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            roleStatus.text = "Default Phone role requires Android 10 or newer."
+            return
+        }
+        val manager = getSystemService(RoleManager::class.java)
+        if (manager == null || !manager.isRoleAvailable(RoleManager.ROLE_DIALER)) {
+            roleStatus.text = "Android does not offer the default Phone role on this device."
+            return
+        }
+        if (manager.isRoleHeld(RoleManager.ROLE_DIALER)) {
             refreshRoleStatus()
             return
         }
@@ -149,10 +113,6 @@ class CallAssistantSettingsActivity : AppCompatActivity() {
         val held = manager?.isRoleHeld(RoleManager.ROLE_DIALER) == true
         roleStatus.text = if (held) "Default Phone role: SIMON is active." else "Default Phone role: not enabled."
         roleStatus.setTextColor(getColor(if (held) R.color.accent else R.color.text_dim))
-    }
-
-    private fun updateDelayLabel() {
-        delayLabel.text = "${policy.autoAnswerDelaySeconds} seconds"
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
