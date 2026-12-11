@@ -38,7 +38,22 @@ class SettingsFragment : Fragment() {
         ui.engineChips.visibility = View.GONE
         ui.kokoroSection.visibility = View.VISIBLE
         ui.cloudSection.visibility = View.GONE
-        ui.voiceChips.clearCheck()
+        refreshers += Setup.bindRows(activity, ui.kokoroRow, listOf(Setup.Item.VOICE))
+        KOKORO_VOICES.forEach { ui.voiceChips.addChoice("${it.name} · ${if (it.accent.startsWith("British")) "UK" else "US"}", it.sid.toString()) }
+        ui.voiceChips.select(settings.kokoroSpeaker.toString())
+        ui.voiceChips.setOnCheckedStateChangeListener { _, _ ->
+            ui.voiceChips.selectedTag?.toIntOrNull()?.let {
+                settings.kokoroSpeaker = it
+                Kokoro.prerender(requireContext(), it, settings.voiceSpeed)
+            }
+        }
+        ui.speed.value = settings.voiceSpeed.coerceIn(0.7f, 1.5f).let { Math.round(it * 20) / 20f }
+        ui.speedLabel.text = speedText(ui.speed.value)
+        ui.speed.addOnChangeListener { _, value, _ ->
+            settings.voiceSpeed = value
+            ui.speedLabel.text = speedText(value)
+        }
+        ui.previewButton.setOnClickListener { previewVoice() }
         // Wake word
         refreshers += Setup.bindRows(activity, ui.wakeRow, listOf(Setup.Item.WAKE_WORD, Setup.Item.SPEECH))
         ui.customWake.text = getString(R.string.wake_phrase_value, settings.wakePromptPhrase)
