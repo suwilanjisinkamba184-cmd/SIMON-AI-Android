@@ -1,4 +1,4 @@
-package com.simon.assistant.voice
+package com.jarvis.assistant.voice
 
 import android.Manifest
 import android.content.pm.PackageManager
