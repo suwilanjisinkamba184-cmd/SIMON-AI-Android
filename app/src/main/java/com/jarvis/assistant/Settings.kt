@@ -103,7 +103,7 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("wake_enabled", true)
         set(v) = prefs.edit().putBoolean("wake_enabled", v).apply()
 
-    /** Whether the user has Jarvis switched on. Only the user changes this, so "Turn off" sticks. */
+    /** Whether the user has SIMON switched on. Only the user changes this, so "Turn off" sticks. */
     var switchedOn: Boolean
         get() = prefs.getBoolean("switched_on", false)
         set(v) = prefs.edit().putBoolean("switched_on", v).apply()
@@ -122,7 +122,7 @@ class Settings(context: Context) {
         get() = prefs.getString("app_tips", "")!!
         set(v) = prefs.edit().putString("app_tips", v).apply()
 
-    /** Show the task island at the top of the screen while Jarvis works. */
+    /** Show the task island at the top of the screen while SIMON works. */
     var showIsland: Boolean
         get() = prefs.getBoolean("island", true)
         set(v) = prefs.edit().putBoolean("island", v).apply()
@@ -184,7 +184,7 @@ class Settings(context: Context) {
     }
 
     fun saveProfile(profile: ModelProfile) {
-        require(profile.providerId in PROVIDERS.map { it.id }) { "Choose OpenAI or LM Studio." }
+        require(profile.providerId in PROVIDERS.map { it.id }) { "Choose OpenAI or SIMON Local." }
         // Keep one connection per provider: one primary and one fallback, never a long provider catalogue.
         val all = profiles().filterNot { it.id == profile.id || it.providerId == profile.providerId } + profile
         writeProfiles(all)
@@ -239,7 +239,7 @@ class Settings(context: Context) {
 
     // ---- Conversation ----
 
-    /** Let the user talk over Jarvis to interrupt it (the microphone stays on while it speaks). */
+    /** Let the user talk over SIMON to interrupt it (the microphone stays on while it speaks). */
     var interruptByTalking: Boolean
         get() = prefs.getBoolean("barge_in", true)
         set(v) = prefs.edit().putBoolean("barge_in", v).apply()
@@ -266,37 +266,10 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("confirm_sensitive", true)
         set(v) = prefs.edit().putBoolean("confirm_sensitive", v).apply()
 
-    /** Let cloud models see memories you asked Jarvis to keep. Off by default: memories stay on the phone. */
+    /** Let cloud models see memories you asked SIMON to keep. Off by default: memories stay on the phone. */
     var shareMemoryWithCloud: Boolean
         get() = prefs.getBoolean("share_memory_cloud", false)
         set(v) = prefs.edit().putBoolean("share_memory_cloud", v).apply()
-
-    // ---- Local model server (llama-server in Termux) ----
-
-    /** Start the local server through Termux when it is needed and not running. */
-    var localServerAutoStart: Boolean
-        get() = prefs.getBoolean("local_autostart", true)
-        set(v) = prefs.edit().putBoolean("local_autostart", v).apply()
-
-    /** Script installed by termux/install-termux.sh. Must be an absolute path inside Termux. */
-    var termuxScriptPath: String
-        get() = prefs.getString("termux_script", DEFAULT_TERMUX_SCRIPT) ?: DEFAULT_TERMUX_SCRIPT
-        set(v) = prefs.edit().putString("termux_script", v.ifBlank { DEFAULT_TERMUX_SCRIPT }).apply()
-
-    /** Local date (yyyy-MM-dd) of the last daily greeting. Kept across restarts so Jarvis greets once per day. */
-    var lastGreetingDate: String?
-        get() = prefs.getString("last_greeting_date", null)
-        set(v) = prefs.edit().putString("last_greeting_date", v).apply()
-
-    /** Speak a chat answer sentence by sentence as it is written, instead of waiting for the whole answer. */
-    var streamReplies: Boolean
-        get() = prefs.getBoolean("stream_replies", true)
-        set(v) = prefs.edit().putBoolean("stream_replies", v).apply()
-
-    /** Save the latest 100 eligible tasks and their replay steps on this device. */
-    var rememberTasks: Boolean
-        get() = prefs.getBoolean("remember_tasks", true)
-        set(v) = prefs.edit().putBoolean("remember_tasks", v).apply()
 
     // ---- On-device model runtime (llama-server shipped inside the app) ----
 
@@ -321,13 +294,12 @@ class Settings(context: Context) {
         set(v) = prefs.edit().putBoolean("model_download_mobile", v).apply()
 
     companion object {
-        const val DEFAULT_TERMUX_SCRIPT = "/data/data/com.termux/files/home/.jarvis/start-llama.sh"
     }
 }
 
 data class KokoroVoice(val sid: Int, val name: String, val accent: String)
 
-/** Speakers in the kokoro-en-v0_19 model; sid is the model's speaker id. British male first: it suits Jarvis. */
+/** Speakers in the kokoro-en-v0_19 model; sid is the model's speaker id. British male first: it suits SIMON. */
 val KOKORO_VOICES = listOf(
     KokoroVoice(9, "George", "British male"),
     KokoroVoice(10, "Lewis", "British male"),
