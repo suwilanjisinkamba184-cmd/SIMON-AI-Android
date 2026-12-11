@@ -18,7 +18,7 @@
 - "Hey Jarvis" is detected offline; in Auto and Online modes the system recognizer handles Hindi commands, and follow-up listening without the wake word is turned off.
 
 **Not implemented**
-- Streaming the model's answer into speech sentence by sentence (Kokoro already speaks a finished answer sentence by sentence).
+- Plain chat responses stream from the OpenAI-compatible transport and can be spoken incrementally. Tool-driven phone-agent turns are not streamed because tool calls and their results must be handled as complete turns.
 - Calling or messaging a contact by name without the model (needs READ_CONTACTS); those requests go to the phone agent, with the confirmation gate.
 - Searching inside other apps without the model; those go to the phone agent.
 - Saving whole conversations or searching old chats (by design only explicit notes and taught app names are stored).
