@@ -3,17 +3,16 @@ package com.jarvis.assistant.call
 import android.content.Context
 
 /**
- * Explicit user controls for cellular-call assistance.
- *
- * Auto-answer is off by default. Enabling it is a separate, deliberate choice made by the user.
- * SIMON never records calls and never represents itself as the account owner.
+ * Legacy persisted call-assistant preferences. This release intentionally exposes no auto-answer
+ * control because the cellular AI conversation path and caller disclosure are not implemented.
+ * Keep old values readable for migration, but never use them to answer a call.
  */
 class CallAssistantPolicy(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("simon_call_assistant", Context.MODE_PRIVATE)
 
     var autoAnswerEnabled: Boolean
-        get() = prefs.getBoolean("auto_answer_enabled", false)
-        set(value) = prefs.edit().putBoolean("auto_answer_enabled", value).apply()
+        get() = false
+        set(@Suppress("UNUSED_PARAMETER") value) { prefs.edit().putBoolean("auto_answer_enabled", false).apply() }
 
     var autoAnswerDelaySeconds: Int
         get() = prefs.getInt("auto_answer_delay_seconds", 8).coerceIn(3, 30)
