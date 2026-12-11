@@ -230,7 +230,7 @@ class Settings(context: Context) {
         }
 
     var kokoroSpeaker: Int
-        get() = prefs.getInt("kokoro_sid", KOKORO_VOICES.first().sid)
+        get() = prefs.getInt("kokoro_sid", KOKORO_VOICES.first { it.name == "Lewis" }.sid)
         set(v) = prefs.edit().putInt("kokoro_sid", v).apply()
 
     var voiceSpeed: Float
