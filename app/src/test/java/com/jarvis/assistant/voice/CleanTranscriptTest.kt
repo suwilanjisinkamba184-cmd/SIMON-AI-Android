@@ -9,11 +9,11 @@ class CleanTranscriptTest {
     private fun c(s: String) = VoiceInput.clean(s)
 
     @Test fun stripsWakeWordVariants() {
-        assertEquals("Send my wife a message", c("hey jarvis send my wife a message"))
-        assertEquals("Turn on the flashlight", c("Page Arvis turn on the flashlight"))
-        assertEquals("Open YouTube", c("Jarvis, open YouTube"))
-        assertEquals("Call mum", c("okay hey jar vis call mum"))
-        assertEquals("", c("Hey Jervis."))
+        assertEquals("Send my wife a message", c("Wake up Simon send my wife a message"))
+        assertEquals("Turn on the flashlight", c("Page Simon turn on the flashlight"))
+        assertEquals("Open YouTube", c("Simon, open YouTube"))
+        assertEquals("Call mum", c("okay Simon call mum"))
+        assertEquals("", c("Wake up Simon."))
     }
 
     @Test fun stripsOnlyTheDetectedCustomPhraseAtTheStart() {
@@ -24,7 +24,7 @@ class CleanTranscriptTest {
     }
 
     @Test fun stripsOwnPrompt() {
-        assertEquals("Open settings", c("Jarvis yes? open settings"))
+        assertEquals("Open settings", c("Wake up Simon yes? open settings"))
         assertEquals("Open settings", c("yes, open settings"))
     }
 
