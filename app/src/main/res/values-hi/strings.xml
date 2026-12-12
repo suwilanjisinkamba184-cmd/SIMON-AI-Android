@@ -43,7 +43,7 @@
     <string name="needs_mic">पहले SIMON को माइक्रोफ़ोन की अनुमति चाहिए।</string>
     <string name="settings_title">सेटिंग</string>
     <string name="kokoro_voice_tip">आवाज़: George और Lewis फ़िल्मों वाली आवाज़ के सबसे क़रीब हैं</string>
-    <string name="cloud_voice_note">इंटरनेट कनेक्शन चाहिए। अगर इस आवाज़ तक पहुंचा न जा सके, तो SIMON Kokoro या फ़ोन की अपनी आवाज़ इस्तेमाल करता है।</string>
+    <string name="cloud_voice_note">SIMON के सभी बोले गए जवाब Kokoro द्वारा फ़ोन पर ही बनाए जाते हैं। क्लाउड या Android सिस्टम की TTS आवाज़ का उपयोग नहीं होता।</string>
     <string name="preview_voice">आवाज़ सुनें</string>
     <string name="section_listening">सुनना</string>
     <string name="listen_wake_word">जगाने वाले शब्द के लिए सुनते रहें</string>
@@ -66,17 +66,17 @@
     <string name="max_steps">हर काम के लिए ज़्यादा से ज़्यादा कदम</string>
     <string name="rerun_setup">सेटअप गाइड फिर से चलाएं</string>
     <string name="engine_kokoro">Kokoro · फ़ोन पर</string>
-    <string name="engine_system">सिस्टम की आवाज़</string>
+    <string name="engine_system">Kokoro ही एकमात्र स्पीच इंजन है</string>
     <string name="wake_phrase_value">जगाने वाला वाक्य · %1$s</string>
     <string name="custom_wake_title">अपना जगाने वाला वाक्य</string>
     <string name="custom_wake_message">\"Wake up Simon\" के साथ इस्तेमाल करने के लिए एक अंग्रेज़ी वाक्य जोड़ें। डिफ़ॉल्ट पर लौटने के लिए इसे खाली छोड़ दें।</string>
     <string name="wake_phrase_invalid">सिर्फ़ अंग्रेज़ी अक्षर और स्पेस, ज़्यादा से ज़्यादा 40 अक्षर।</string>
     <string name="voice_speed">गति %1$.2f×</string>
     <string name="add_key_first">पहले अपनी %1$s API कुंजी जोड़ें।</string>
-    <string name="kokoro_not_downloaded">पहले Kokoro आवाज़ डाउनलोड करें। अभी सिस्टम की आवाज़ चल रही है।</string>
+    <string name="kokoro_not_downloaded">पहले Kokoro वॉइस मॉडल डाउनलोड करें। SIMON किसी दूसरे TTS इंजन का उपयोग नहीं करता।</string>
     <string name="speaking_ellipsis">बोल रहा है…</string>
     <string name="kokoro_slow">इस फ़ोन पर Kokoro को एक सेकंड की आवाज़ बनाने में %1$.1f सेकंड लगते हैं, इसलिए वह वाक्यांशों के बीच रुकता है। क्लाउड आवाज़ या फ़ोन की अपनी आवाज़ नहीं रुकेगी।</string>
-    <string name="played_backup">%1$s\nइसकी जगह बैकअप आवाज़ चलाई गई।</string>
+    <string name="played_backup">%1$s\nKokoro ही एकमात्र स्पीच इंजन है। इंस्टॉल किए गए वॉइस मॉडल की जांच करें।</string>
     <string name="kokoro_problem">Kokoro में समस्या: %1$s</string>
     <string name="openai_key_hint">platform.openai.com → API keys पर कुंजी बनाएं। अगर आपने OpenAI मॉडल जोड़ा है, तो उसकी कुंजी अपने-आप इस्तेमाल होती है।</string>
     <string name="openai_voice_hint">alloy, ash, ballad, coral, echo, fable, onyx, nova, sage, shimmer या verse</string>
@@ -254,4 +254,5 @@
     <string name="call_assistant_settings">कॉल सहायक सेटिंग</string>
     <string name="storage_manager_review">स्टोरेज मैनेजर · रिकॉर्डिंग की समीक्षा करें</string>
     <string name="voice_identity_register">आवाज़ की पहचान · वक्ताओं को पंजीकृत करें</string>
+    <string name="share_to_simon">SIMON के साथ साझा करें</string>
 </resources>
