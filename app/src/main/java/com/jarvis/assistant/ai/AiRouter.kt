@@ -59,7 +59,7 @@ class AiRouter(
             return false
         }
         // The only selectable cloud provider is OpenAI. The on-device runtime is handled above.
-        // Never start Termux, a desktop server or a LAN endpoint from the Android app.
+        // SIMON Local is the bundled phone runtime; never start an external or LAN model server.
         return true
     }
 

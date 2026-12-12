@@ -56,13 +56,6 @@ object GeminiModels {
     private val cache = ConcurrentHashMap<String, Pair<String, Long>>()
     private const val CACHE_MS = 6 * 60 * 60_000L
 
-    /** The speech model already picked for [apiKey], if it was picked recently. */
-    fun cachedSpeech(apiKey: String): String? =
-        cache["tts:" + apiKey.hashCode()]?.takeIf { SystemClock.elapsedRealtime() - it.second < CACHE_MS }?.first
-
-    /** Forgets the speech model picked for [apiKey] (it stopped working). */
-    fun forgetSpeech(apiKey: String) { cache.remove("tts:" + apiKey.hashCode()) }
-
     /** Forgets the model picked for [config]'s key (it stopped working), so the next [resolve] asks Google again. */
     fun forget(config: ProviderConfig) { cache.remove(config.apiKey.hashCode().toString()) }
 
@@ -135,30 +128,6 @@ object GeminiModels {
         if (limit.perDay) "Your Gemini key has used up today's free requests on every model it can use. They come back at " +
             "midnight Pacific time. A paid Gemini key, or a second model in Jarvis, avoids this."
         else "Gemini is getting too many requests from your key right now. Give it a minute and try again."
-
-    /**
-     * The best speech model among [ids] ("gemini-2.5-flash-preview-tts"): stable before preview, the newest version, then
-     * Flash (quicker to start talking) before Pro.
-     */
-    fun pickSpeech(ids: List<String>): String? = ids
-        .map { it.removePrefix("models/").trim() }
-        .filter { it.startsWith("gemini-") && "tts" in it }
-        .distinct()
-        .sortedWith(
-            compareBy<String> { if ("preview" in it) 1 else 0 }
-                .thenByDescending { version(it) }
-                .thenBy { tier(it) },
-        )
-        .firstOrNull()
-
-    /** The speech model for a Gemini voice whose model is "auto". [base] is the API address (…/v1beta). */
-    fun resolveSpeech(http: OkHttpClient, base: String, apiKey: String): String {
-        val cacheKey = "tts:" + apiKey.hashCode()
-        cache[cacheKey]?.let { (model, at) -> if (SystemClock.elapsedRealtime() - at < CACHE_MS) return model }
-        val model = pickSpeech(listModels(http, base.trimEnd('/'), apiKey)) ?: throw IOException("This Gemini key has no speech model.")
-        cache[cacheKey] = model to SystemClock.elapsedRealtime()
-        return model
-    }
 
     /** The names of the models [apiKey] can use to generate content, from the API at [base] (…/v1beta). */
     private fun listModels(http: OkHttpClient, base: String, apiKey: String): List<String> {

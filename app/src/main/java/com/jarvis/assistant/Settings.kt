@@ -103,7 +103,7 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("wake_enabled", true)
         set(v) = prefs.edit().putBoolean("wake_enabled", v).apply()
 
-    /** Whether the user has Jarvis switched on. Only the user changes this, so "Turn off" sticks. */
+    /** Whether the user has SIMON switched on. Only the user changes this, so "Turn off" sticks. */
     var switchedOn: Boolean
         get() = prefs.getBoolean("switched_on", false)
         set(v) = prefs.edit().putBoolean("switched_on", v).apply()
@@ -122,7 +122,7 @@ class Settings(context: Context) {
         get() = prefs.getString("app_tips", "")!!
         set(v) = prefs.edit().putString("app_tips", v).apply()
 
-    /** Show the task island at the top of the screen while Jarvis works. */
+    /** Show the task island at the top of the screen while SIMON works. */
     var showIsland: Boolean
         get() = prefs.getBoolean("island", true)
         set(v) = prefs.edit().putBoolean("island", v).apply()
@@ -184,7 +184,7 @@ class Settings(context: Context) {
     }
 
     fun saveProfile(profile: ModelProfile) {
-        require(profile.providerId in PROVIDERS.map { it.id }) { "Choose OpenAI or LM Studio." }
+        require(profile.providerId in PROVIDERS.map { it.id }) { "Choose OpenAI or SIMON Local." }
         // Keep one connection per provider: one primary and one fallback, never a long provider catalogue.
         val all = profiles().filterNot { it.id == profile.id || it.providerId == profile.providerId } + profile
         writeProfiles(all)
@@ -221,58 +221,25 @@ class Settings(context: Context) {
 
     // ---- Voice ----
 
-    /**
-     * "kokoro" (natural on-device neural voice), or the id of an explicitly selected non-Google
-     * cloud voice ("openai", "elevenlabs", "fish", "custom").
-     */
+    /** SIMON has one speech engine: on-device Kokoro through sherpa-onnx. */
     var voiceEngine: String
-        // Migrate legacy "system" selections to Kokoro; SIMON never uses Android/Google system TTS.
-        get() = prefs.getString("voice_engine", "kokoro")!!.let { if (it == "system" || it == "gemini") "kokoro" else it }
-        set(v) = prefs.edit().putString("voice_engine", if (v == "system" || v == "gemini") "kokoro" else v).apply()
+        get() = "kokoro"
+        set(@Suppress("UNUSED_PARAMETER") v) {
+            // Migrate any legacy cloud/system TTS selection to the approved Kokoro engine.
+            prefs.edit().putString("voice_engine", "kokoro").apply()
+        }
 
     var kokoroSpeaker: Int
-        get() = prefs.getInt("kokoro_sid", KOKORO_VOICES.first().sid)
+        get() = prefs.getInt("kokoro_sid", KOKORO_VOICES.first { it.name == "Lewis" }.sid)
         set(v) = prefs.edit().putInt("kokoro_sid", v).apply()
 
     var voiceSpeed: Float
-        get() = prefs.getFloat("voice_speed", 1.0f)
-        set(v) = prefs.edit().putFloat("voice_speed", v).apply()
-
-    // ---- Cloud voices ----
-
-    fun cloudVoice(id: String): CloudVoiceConfig {
-        val preset = CLOUD_VOICES.first { it.id == id }
-        return CloudVoiceConfig(
-            id = id,
-            apiKey = prefs.getString("tts_${id}_key", "")!!.ifEmpty {
-                when (id) {
-                    "openai" -> keyFromModels("openai")
-                    "gemini" -> keyFromModels("gemini")
-                    else -> ""
-                }
-            },
-            model = prefs.getString("tts_${id}_model", "")!!.ifEmpty { preset.defaultModel },
-            voice = prefs.getString("tts_${id}_voice", null) ?: preset.defaultVoice,
-            baseUrl = if (preset.editableUrl) prefs.getString("tts_${id}_url", "")!!.ifEmpty { preset.defaultBaseUrl } else preset.defaultBaseUrl,
-        )
-    }
-
-    fun saveCloudVoice(c: CloudVoiceConfig) {
-        prefs.edit()
-            .putString("tts_${c.id}_key", c.apiKey.trim())
-            .putString("tts_${c.id}_model", c.model.trim())
-            .putString("tts_${c.id}_voice", c.voice.trim())
-            .putString("tts_${c.id}_url", c.baseUrl.trim().trimEnd('/'))
-            .apply()
-    }
-
-    /** Re-use the key of an OpenAI or Gemini model the user already added, so they don't have to paste it twice. */
-    private fun keyFromModels(provider: String): String =
-        modelsInOrder().filter { it.providerId == provider }.firstNotNullOfOrNull { it.toConfig().apiKey.ifBlank { null } }.orEmpty()
+        get() = prefs.getFloat("voice_speed", 1.0f).coerceIn(0.7f, 1.5f)
+        set(v) = prefs.edit().putFloat("voice_speed", v.coerceIn(0.7f, 1.5f)).apply()
 
     // ---- Conversation ----
 
-    /** Let the user talk over Jarvis to interrupt it (the microphone stays on while it speaks). */
+    /** Let the user talk over SIMON to interrupt it (the microphone stays on while it speaks). */
     var interruptByTalking: Boolean
         get() = prefs.getBoolean("barge_in", true)
         set(v) = prefs.edit().putBoolean("barge_in", v).apply()
@@ -299,34 +266,22 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("confirm_sensitive", true)
         set(v) = prefs.edit().putBoolean("confirm_sensitive", v).apply()
 
-    /** Let cloud models see memories you asked Jarvis to keep. Off by default: memories stay on the phone. */
+    /** Let cloud models see memories you asked SIMON to keep. Off by default: memories stay on the phone. */
     var shareMemoryWithCloud: Boolean
         get() = prefs.getBoolean("share_memory_cloud", false)
         set(v) = prefs.edit().putBoolean("share_memory_cloud", v).apply()
 
-    // ---- Local model server (llama-server in Termux) ----
-
-    /** Start the local server through Termux when it is needed and not running. */
-    var localServerAutoStart: Boolean
-        get() = prefs.getBoolean("local_autostart", true)
-        set(v) = prefs.edit().putBoolean("local_autostart", v).apply()
-
-    /** Script installed by termux/install-termux.sh. Must be an absolute path inside Termux. */
-    var termuxScriptPath: String
-        get() = prefs.getString("termux_script", DEFAULT_TERMUX_SCRIPT) ?: DEFAULT_TERMUX_SCRIPT
-        set(v) = prefs.edit().putString("termux_script", v.ifBlank { DEFAULT_TERMUX_SCRIPT }).apply()
-
-    /** Local date (yyyy-MM-dd) of the last daily greeting. Kept across restarts so Jarvis greets once per day. */
+    /** Local date (yyyy-MM-dd) of the last daily greeting; persists across service restarts. */
     var lastGreetingDate: String?
         get() = prefs.getString("last_greeting_date", null)
         set(v) = prefs.edit().putString("last_greeting_date", v).apply()
 
-    /** Speak a chat answer sentence by sentence as it is written, instead of waiting for the whole answer. */
+    /** Speak chat replies sentence by sentence while the model is still generating them. */
     var streamReplies: Boolean
         get() = prefs.getBoolean("stream_replies", true)
         set(v) = prefs.edit().putBoolean("stream_replies", v).apply()
 
-    /** Save the latest 100 eligible tasks and their replay steps on this device. */
+    /** Save eligible task history and replay steps locally on this device. */
     var rememberTasks: Boolean
         get() = prefs.getBoolean("remember_tasks", true)
         set(v) = prefs.edit().putBoolean("remember_tasks", v).apply()
@@ -354,60 +309,12 @@ class Settings(context: Context) {
         set(v) = prefs.edit().putBoolean("model_download_mobile", v).apply()
 
     companion object {
-        const val DEFAULT_TERMUX_SCRIPT = "/data/data/com.termux/files/home/.jarvis/start-llama.sh"
     }
 }
 
-data class CloudVoiceConfig(val id: String, val apiKey: String, val model: String, val voice: String, val baseUrl: String)
-
-data class CloudVoicePreset(
-    val id: String,
-    val name: String,
-    val defaultModel: String,
-    val defaultVoice: String,
-    val defaultBaseUrl: String,
-    /** Where to get a key. */
-    @androidx.annotation.StringRes val keyHint: Int,
-    /** What to put in the voice field. */
-    @androidx.annotation.StringRes val voiceHint: Int,
-    val needsKey: Boolean = true,
-    val editableUrl: Boolean = false,
-)
-
-/** Voices that run in the cloud. Audio streams back as it's generated, so speech starts quickly. */
-val CLOUD_VOICES = listOf(
-    CloudVoicePreset(
-        "openai", "OpenAI", "gpt-4o-mini-tts", "onyx", "https://api.openai.com/v1",
-        keyHint = R.string.openai_key_hint,
-        voiceHint = R.string.openai_voice_hint,
-    ),
-    CloudVoicePreset(
-        // Gemini's own voices. "auto" picks the newest speech model for the key; the key of a Gemini model is reused.
-        "gemini", "Google Gemini", "auto", "Charon", "https://generativelanguage.googleapis.com/v1beta",
-        keyHint = R.string.gemini_voice_key_hint,
-        voiceHint = R.string.gemini_voice_voice_hint,
-    ),
-    CloudVoicePreset(
-        "elevenlabs", "ElevenLabs", "eleven_flash_v2_5", "JBFqnCBsd6RMkjVDRZzb", "https://api.elevenlabs.io/v1",
-        keyHint = R.string.elevenlabs_key_hint,
-        voiceHint = R.string.elevenlabs_voice_hint,
-    ),
-    CloudVoicePreset(
-        "fish", "Fish Audio", "s2.1-pro", "", "https://api.fish.audio/v1",
-        keyHint = R.string.fish_key_hint,
-        voiceHint = R.string.fish_voice_hint,
-    ),
-    CloudVoicePreset(
-        "custom", "Custom", "tts-1", "alloy", "https://192.168.1.10:8880/v1",
-        keyHint = R.string.custom_voice_key_hint,
-        voiceHint = R.string.custom_voice_voice_hint,
-        needsKey = false, editableUrl = true,
-    ),
-)
-
 data class KokoroVoice(val sid: Int, val name: String, val accent: String)
 
-/** Speakers in the kokoro-en-v0_19 model; sid is the model's speaker id. British male first: it suits Jarvis. */
+/** Speakers in the kokoro-en-v0_19 model; sid is the model's speaker id. British male first: it suits SIMON. */
 val KOKORO_VOICES = listOf(
     KokoroVoice(9, "George", "British male"),
     KokoroVoice(10, "Lewis", "British male"),
