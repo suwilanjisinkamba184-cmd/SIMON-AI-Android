@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-obsidian: #0b0c0e;
+  --color-surface: #141619;
+  --color-surface-high: #1d2024;
+  --color-stroke: #34383d;
+  --color-gold: #c5a45a;
+  --color-gold-on: #111214;
+  --color-gold-dim: rgba(197, 164, 90, 0.4);
+  --color-gold-faint: rgba(197, 164, 90, 0.12);
+  --color-ivory: #f4f4f2;
+  --color-silver-dim: #a7adb3;
+  --color-silver: #bfc3c7;
+  --color-ok: #62c58b;
+  --color-warn: #d9a44a;
+  --color-danger: #e5534b;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #0b0c0e;
+  --surface: #141619;
+  --surface-high: #1d2024;
+  --stroke: #34383d;
+  --accent: #c5a45a;
+  --on-accent: #111214;
+  --text: #f4f4f2;
+  --text-dim: #a7adb3;
+  --ok: #62c58b;
+  --warn: #d9a44a;
+  --danger: #e5534b;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@keyframes simon-island-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes simon-bar-pulse {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.island-enter {
+  animation: simon-island-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sound-bar {
+  transform-origin: center;
+  animation: simon-bar-pulse 900ms ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .island-enter,
+  .sound-bar {
+    animation: none !important;
+  }
+}

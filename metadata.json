@@ -1,0 +1,5 @@
+{
+  "name": "SIMON AI",
+  "description": "Personal voice assistant web workspace — offline-first command routing, routines, memories, task history, message planning, and dual-provider AI configuration.",
+  "requestFramePermissions": ["microphone"]
+}
